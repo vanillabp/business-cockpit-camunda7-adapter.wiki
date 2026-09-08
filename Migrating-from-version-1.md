@@ -26,8 +26,17 @@ release. This one is an extension of the VanillaBP core and depends on nothing o
 
 Every key moved from `vanillabp.cockpit` to `vanillabp.extensions.business-cockpit`, and from
 `vanillabp.workflow-modules.<id>.cockpit` to
-`vanillabp.workflow-modules.<id>.extensions.business-cockpit`. The full table, key by key, is on the
-[Configuration](Configuration) page.
+`vanillabp.workflow-modules.<id>.extensions.business-cockpit`. Most of them kept their name, the
+address of the cockpit server and everything else about that connection included: the timeouts, the
+proxy, the truststore and the client-credentials flow are configured exactly as they were. The full
+table, key by key, is on the [Configuration](Configuration) page.
+
+Two moves are worth checking by hand. A key you wrote per workflow or per user task stood below
+`vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit` and stands below `workflows` inside the
+module's own extension section now, so `cockpit.template-path` of a workflow becomes
+`…extensions.business-cockpit.workflows.<wf>.template-path`; the level did not disappear, it changed
+places. And `rest.connect-timeout` and `rest.read-timeout` are read as a span of time now, so a
+version-1 `20000` becomes `20s` or `PT20S` rather than staying a number of milliseconds.
 
 Nothing is silently ignored: a version-1 key left in place has no effect, and the extension ends the
 boot naming the version-2 key it is missing.
@@ -77,6 +86,10 @@ application which wants neither leaves the extension out of its dependencies.
 
 `group-hierarchy-bean-name` pointed at a bean which built the group hierarchy. The hierarchy is
 configuration now, written under `group-hierarchy.<group>`.
+
+`rest.log` switched a request log on. The REST client logs through SLF4J now, so the logging
+configuration of your application does it: set the logger
+`io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG`.
 
 The cockpit's own process-instance table is gone as well. Version 1 kept a table about the workflows it
 had seen; what the cockpit needs is read from the engine when it is needed, and what has to survive a

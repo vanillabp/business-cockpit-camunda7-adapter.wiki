@@ -22,6 +22,8 @@ adds what a user of the Camunda 7 half has to know:
    The listeners it installs, why they are built-in, and what it reads back later.
 1. [Migrating from Version 1](Migrating-from-version-1)<br>
    What changes for an application which ran the version-1 cockpit adapter.
+1. [Supported Camunda version](#supported-camunda-version)<br>
+   Which Camunda 7 this extension is built against, and why it is that one.
 
 ## Getting started
 
@@ -31,6 +33,10 @@ store first and sent afterwards, so nothing is lost when the cockpit server is d
 reported for a workflow which was rolled back. The store is the application's own database; an engine
 which was given a data source of its own keeps its tables somewhere else, and
 [Transactions](#transactions) says what that changes.
+
+Two outbox stores are fine as well. An application which keeps its workflow aggregates in two
+persistences configures the cockpit once, and each report is written into the store the transaction of
+its own aggregate reaches, which VanillaBP works out from the workflow the event came from.
 
 ### Spring Boot
 
@@ -182,9 +188,11 @@ application noticing, so the entry gets a transaction of its own as well. The tw
 separately, and a crash between them can leave the cockpit showing something the engine rolled back.
 
 On Quarkus every engine command runs in the caller's JTA transaction, a named data source included, and
-the entry always shares it. If you do give that engine a database of its own, declare both data sources
-as XA (`quarkus.datasource.<name>.jdbc.transactions: xa`): two data sources take part in one JTA
-transaction only as XA resources, and without that the entry cannot be written while the engine works.
+the entry always shares it. If you do give that engine a database of its own, declare every data source
+of the application as XA (`quarkus.datasource.<name>.jdbc.transactions: xa`), the one the outbox store
+writes into included: several data sources take part in one JTA transaction only as XA resources.
+Without that the entry fails with `Failed to enlist` the moment the engine reports something, and the
+report is lost together with the engine's own transaction.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#6-which-transaction-the-entry-is-written-in-is-answered-by-the-platform-not-by-a-property)
 
 ## Supported Camunda version

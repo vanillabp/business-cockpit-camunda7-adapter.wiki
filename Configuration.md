@@ -7,9 +7,11 @@ and the version-1 key each one replaces.
 1. [What the engine has to write](#what-the-engine-has-to-write)<br>
    The history the cockpit reads back, and the one detail a higher level buys you.
 1. [Where the reports go](#where-the-reports-go)<br>
-   The cockpit server's address, or the Kafka brokers, and the templates.
+   The cockpit server's address or the Kafka brokers, and the rest of that connection.
 1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
    Where the module answers, how its forms are served and in which languages it reports.
+1. [What one workflow or one user task says for itself](#what-one-workflow-or-one-user-task-says-for-itself)<br>
+   The four keys a single workflow, or a single task of it, may differ from its module in.
 1. [The version 1 keys and what they became](#the-version-1-keys-and-what-they-became)<br>
    Every key of the version-1 adapter with its successor, or with the reason it has none.
 
@@ -50,12 +52,24 @@ keys of both.
 | `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of the REST transport |
 | `rest.username` | The user of the basic authentication the server expects, where it expects one |
 | `rest.password` | The password belonging to it |
+| `rest.authentication.oauth.base-url` | Where tokens are issued, and with it the choice of the client-credentials flow |
+| `rest.authentication.oauth.client-id`, `rest.authentication.oauth.client-secret` | The client the token is asked for |
+| `rest.authentication.oauth.basic` | `true` sends the client in an `Authorization` header rather than in the token request |
+| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take, written as a span of time such as `1500ms` or `PT20S` |
+| `rest.proxy.host`, `rest.proxy.port` | The HTTP proxy the cockpit server is reached through |
+| `rest.proxy.username`, `rest.proxy.password` | The user that proxy expects, where it expects one |
+| `rest.verify-ssl` | `false` switches the certificate check off altogether |
+| `rest.ssl-truststore-filename`, `rest.ssl-truststore-password` | The PKCS12 file the server's certificate is checked against |
 | `kafka.bootstrap-servers` | The brokers, and with them the choice of the Kafka transport |
 | `kafka.topics.user-task` | The topic user-task reports go to |
 | `kafka.topics.workflow` | The topic workflow reports go to |
 | `kafka.topics.workflow-module` | The topic a workflow module registers itself on |
 | `kafka.properties.<name>` | Any further producer setting, handed to the client unchanged |
 | `template-loader-path` | The directory the title templates are loaded from |
+
+There is no key switching a request log on: the REST client logs through SLF4J, so the logging
+configuration of your application does it. Set the logger
+`io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` to see what is sent.
 
 ## What a workflow module tells the cockpit
 
@@ -74,76 +88,101 @@ These are usually written per workflow module, because that is what they are abo
 A gap is reported at startup, and every gap of the application is reported in one boot, each line naming
 the key which fixes it.
 
+## What one workflow or one user task says for itself
+
+Three of the module's keys mean something for a single workflow as well, and one of them for a single
+user task. Both levels stand inside the module's own extension section, below `workflows`, and the most
+specific value wins per key: what a workflow says beats what its module says, and what a user task says
+beats both.
+
+```yaml
+vanillabp:
+  workflow-modules:
+    taxi-ride:
+      extensions:
+        business-cockpit:
+          i18n-languages: en, de
+          bpmn-description-language: en
+          workflows:
+            TaxiRide:
+              i18n-languages: fr
+              bpmn-description-language: fr
+              template-path: rides
+              user-tasks:
+                approve:
+                  template-path: approval
+```
+
+| Key | What it is |
+|---|---|
+| `workflows.<wf>.i18n-languages` | The languages this workflow's titles are reported in |
+| `workflows.<wf>.bpmn-description-language` | The language this workflow's BPMN names are written in |
+| `workflows.<wf>.template-path` | The segment this workflow contributes to the template lookup path |
+| `workflows.<wf>.user-tasks.<task>.template-path` | The segment this user task contributes |
+
+The module still has to name `i18n-languages` and `bpmn-description-language`; a workflow which says
+nothing is a workflow reported the way its module is. Version 1 wrote these below
+`vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit`, outside the section VanillaBP reserves for an
+extension, which is a place Quarkus would not carry them from.
+
 ## The version 1 keys and what they became
 
 Version 1 of the Business Cockpit configured the same things below `vanillabp.cockpit` and
-`vanillabp.workflow-modules.<id>.cockpit`.
+`vanillabp.workflow-modules.<id>.cockpit`. The version 2 column below is relative to
+`vanillabp.extensions.business-cockpit` for a global key and to
+`vanillabp.workflow-modules.<id>.extensions.business-cockpit` for one of a workflow module, so a key
+which reads the same in both columns kept its name and only changed the section around it.
 
-| Version 1 | Version 2 |
+| Version 1, below `vanillabp.cockpit` | Version 2 |
 |---|---|
-| `vanillabp.cockpit.rest.base-url` | `vanillabp.extensions.business-cockpit.rest.base-url` |
-| `vanillabp.cockpit.rest.authentication.username` | `vanillabp.extensions.business-cockpit.rest.username` |
-| `vanillabp.cockpit.rest.authentication.password` | `vanillabp.extensions.business-cockpit.rest.password` |
-| `vanillabp.cockpit.rest.authentication.basic` | gone; a user name and a password are sent as basic authentication and there is no second scheme to choose between |
-| `vanillabp.cockpit.rest.authentication.oauth.*` | gone |
-| `vanillabp.cockpit.rest.connect-timeout` | gone |
-| `vanillabp.cockpit.rest.read-timeout` | gone |
-| `vanillabp.cockpit.rest.log` | gone |
-| `vanillabp.cockpit.rest.proxy.host`, `.port`, `.username`, `.password` | gone |
-| `vanillabp.cockpit.rest.verify-ssl` | gone |
-| `vanillabp.cockpit.rest.ssl-truststore-filename` | gone |
-| `vanillabp.cockpit.rest.ssl-truststore-password` | gone |
-| `vanillabp.cockpit.rest.additional-get-parameters.<name>` | gone |
-| `vanillabp.cockpit.rest.retry.enabled`, `.max-attempts`, `.period`, `.max-period` | `vanillabp.outbox.*`, which is where a report waiting to be repeated is configured now |
-| `vanillabp.cockpit.kafka.topics.user-task` | `vanillabp.extensions.business-cockpit.kafka.topics.user-task` |
-| `vanillabp.cockpit.kafka.topics.workflow` | `vanillabp.extensions.business-cockpit.kafka.topics.workflow` |
-| `vanillabp.cockpit.kafka.topics.workflow-module` | `vanillabp.extensions.business-cockpit.kafka.topics.workflow-module` |
-| `vanillabp.cockpit.kafka.group-id-suffix` | gone |
-| `vanillabp.cockpit.template-loader-path` | `vanillabp.extensions.business-cockpit.template-loader-path` |
-| `vanillabp.workflow-modules.<id>.cockpit.workflow-module-uri` | `vanillabp.workflow-modules.<id>.extensions.business-cockpit.workflow-module-uri` |
-| `vanillabp.workflow-modules.<id>.cockpit.ui-uri-type` | `…extensions.business-cockpit.ui-uri-type` |
-| `vanillabp.workflow-modules.<id>.cockpit.ui-uri-path` | `…extensions.business-cockpit.ui-uri-path` |
-| `vanillabp.workflow-modules.<id>.cockpit.i18n-languages` | `…extensions.business-cockpit.i18n-languages` |
-| `vanillabp.workflow-modules.<id>.cockpit.bpmn-description-language` | `…extensions.business-cockpit.bpmn-description-language` |
-| `vanillabp.workflow-modules.<id>.cockpit.group-hierarchy` | `…extensions.business-cockpit.group-hierarchy.<group>` |
-| `vanillabp.workflow-modules.<id>.cockpit.template-path` | `…extensions.business-cockpit.template-path` |
-| `vanillabp.cockpit.jwt.hmacSHA256-base64` | gone |
-| `vanillabp.cockpit.jwt.cookie.*` | gone |
-| `vanillabp.cockpit.user-tasks-enabled` | gone |
-| `vanillabp.cockpit.workflow-list-enabled` | gone |
-| `vanillabp.workflow-modules.<id>.cockpit.group-hierarchy-bean-name` | gone |
-| `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit.bpmn-description-language` | no key per workflow; the module's `…extensions.business-cockpit.bpmn-description-language` counts for all of them |
-| `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit.i18n-languages` | no key per workflow; the module's `…extensions.business-cockpit.i18n-languages` counts for all of them |
-| `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit.template-path` | no key per workflow; the module's `…extensions.business-cockpit.template-path` counts for all of them |
-| `vanillabp.workflow-modules.<id>.workflows.<wf>.user-tasks.<task>.cockpit.template-path` | no key per user task; the module's `…extensions.business-cockpit.template-path` counts for all of them |
-| `workerId` | gone |
+| `rest.base-url` | `rest.base-url` |
+| `rest.authentication.username` | `rest.username` |
+| `rest.authentication.password` | `rest.password` |
+| `rest.authentication.basic` | gone; a configured user name is what switches basic authentication on |
+| `rest.authentication.oauth.base-url`, `.client-id`, `.client-secret`, `.basic` | the same keys |
+| `rest.connect-timeout`, `rest.read-timeout` | the same keys, written as a span of time (`1500ms`, `PT20S`) rather than as a number of milliseconds |
+| `rest.proxy.host`, `.port`, `.username`, `.password` | the same keys |
+| `rest.verify-ssl`, `rest.ssl-truststore-filename`, `rest.ssl-truststore-password` | the same keys |
+| `rest.log` | gone; the client logs through SLF4J, so set the logger `io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` |
+| `rest.additional-get-parameters.<name>` | gone; it appended query parameters to GET requests, and every report is a POST |
+| `rest.retry.enabled`, `.max-attempts`, `.period`, `.max-period` | `vanillabp.outbox.*`, which is where a report waiting to be repeated is configured now |
+| `kafka.topics.user-task`, `kafka.topics.workflow`, `kafka.topics.workflow-module` | the same keys |
+| `kafka.group-id-suffix` | gone; it made a consumer group unique, and the extension only produces |
+| `template-loader-path` | `template-loader-path` |
+| `user-tasks-enabled`, `workflow-list-enabled` | gone; an application which wants neither half of the cockpit leaves the extension out of its dependencies |
+| `jwt.hmacSHA256-base64`, `jwt.cookie.*` | gone; the version-1 adapter bound them and never used them, and the cockpit server configures its own tokens |
 
-The keys marked gone are keys the version-1 adapter has and version 2 has not. Most of them described the
-connection to the cockpit server: the connect and read timeouts, the request log, the proxy, the truststore,
-the switch which turned certificate checking off, and the parameters version 1 appended to every GET. The
-version-2 client is configured with an address, a user and a password, and everything else about the
-connection is the platform's - a proxy and a truststore are set up for the application rather than for one of
-its clients. An application which cannot reach its cockpit server without one of those settings should say so
-on the [Business Cockpit](https://github.com/vanillabp/business-cockpit) repository: the client belongs to the
-neutral half, so a key it needs is added there and not here. The same holds for `kafka.group-id-suffix`, which
-named a consumer group; the extension only sends. `user-tasks-enabled` and
-`workflow-list-enabled` switched the two halves of the cockpit off; an application which wants neither
-leaves the extension out of its dependencies instead. `group-hierarchy-bean-name` pointed at a bean
-building the group hierarchy, which is written as configuration now under `group-hierarchy.<group>`. The
-`jwt` keys were bound by the version-1 adapter and never used by it; the cockpit server configures its
-own tokens. `workerId` was a property of the application rather than of the cockpit, and it named the
-instance a report came from; the extension takes the host name for that and asks for nothing.
+The brokers and the producer settings did not stand below `vanillabp.cockpit` at all: version 1 took
+them from what the application had configured for Spring Kafka. The extension builds its own producer
+now, so it reads them itself.
 
-Two levels of the version-1 configuration have no counterpart at all: a key written per workflow
-(`workflows.<wf>.cockpit.*`) and one written per user task (`user-tasks.<task>.cockpit.template-path`).
-The extension reads its keys globally and per workflow module, so an application which described its
-workflows one by one moves those values up to the module. If several workflows of one module really
-disagree about a language or a template path, say so on the
-[Business Cockpit](https://github.com/vanillabp/business-cockpit) repository: the levels are the neutral
-half's to add, not this one's.
+| Version 1, of the application | Version 2 |
+|---|---|
+| `spring.kafka.bootstrap-servers` | `kafka.bootstrap-servers` |
+| `spring.kafka.producer.*` | `kafka.properties.*` |
+| `workerId` | gone; it named the instance a report came from, and the extension takes the host name for that |
 
-The Kafka connection is configured by the extension itself now rather than taken from the application's
-Spring Kafka settings, which is why `kafka.bootstrap-servers` and `kafka.properties.*` exist.
+| Version 1, below `vanillabp.workflow-modules.<id>.cockpit` | Version 2 |
+|---|---|
+| `workflow-module-uri`, `ui-uri-type`, `ui-uri-path` | the same keys |
+| `i18n-languages`, `bpmn-description-language`, `template-path` | the same keys |
+| `group-hierarchy` | `group-hierarchy.<group>`, one entry per group |
+| `group-hierarchy-bean-name` | gone; the hierarchy is configuration now, and which groups may see the module is answered by the `WorkflowModuleDetailsProvider` bean |
+
+| Version 1, below `vanillabp.workflow-modules.<id>.workflows.<wf>` | Version 2, below the workflow module's own section |
+|---|---|
+| `cockpit.bpmn-description-language` | `workflows.<wf>.bpmn-description-language` |
+| `cockpit.i18n-languages` | `workflows.<wf>.i18n-languages` |
+| `cockpit.template-path` | `workflows.<wf>.template-path` |
+| `user-tasks.<task>.cockpit.template-path` | `workflows.<wf>.user-tasks.<task>.template-path` |
+
+Every key which described the connection to the cockpit server survived, down to the proxy and the
+truststore, and so did the four keys a single workflow or user task was described with. What went is
+what the extension no longer has to be told. A configured user name already says that basic
+authentication is wanted. A request log is the logging configuration's business. A consumer group is of
+no interest to something which only produces, and a group hierarchy written as configuration needs no
+bean to build it. The two switches which turned the halves of the cockpit off went for a blunter
+reason: an application which wants neither leaves the extension out of its dependencies.
 
 What else changes for an application coming from version 1 is on
 [Migrating from Version 1](Migrating-from-version-1).
