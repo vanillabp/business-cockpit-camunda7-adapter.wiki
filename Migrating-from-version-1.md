@@ -64,10 +64,11 @@ enclosing scopes included, so a parameter which resolved before still resolves.
 `BusinessCockpitService` is optional. Version 1 required the workflow service of a primary process to
 inject it whether it used it or not. It is injected only where it is used now.
 
-One thing your engine has to satisfy which version 1 never asked about: its history level has to be
-`audit` or `full`. Version 1 read a workflow's lifecycle from the Camunda Spring Boot starter's
-eventing, this one reads it from the engine's history, so a level below `audit` ends the boot with a
-message rather than leaving the cockpit empty.
+One thing your engine has to satisfy which version 1 never asked about: it has to write history.
+Version 1 read a workflow's lifecycle from the Camunda Spring Boot starter's eventing, this one reads
+it from the engine's history, so an engine whose history is switched off ends the boot with a message
+rather than leaving the cockpit empty. Every level from `activity` upwards writes what is read, Camunda's
+default `audit` among them, so an engine you never lowered is one you need not touch.
 
 ## What is gone
 

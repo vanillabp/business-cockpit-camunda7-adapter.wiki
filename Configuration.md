@@ -1,3 +1,20 @@
+This page names every key the Business Cockpit reads in an application whose workflows run on Camunda 7,
+and the version-1 key each one replaces.
+
+1. [Where the keys live](#where-the-keys-live)<br>
+   The two sections an extension is configured in, which of them wins, and where the engine itself is
+   configured.
+1. [What the engine has to write](#what-the-engine-has-to-write)<br>
+   The history the cockpit reads back, and the one detail a higher level buys you.
+1. [Where the reports go](#where-the-reports-go)<br>
+   The cockpit server's address, or the Kafka brokers, and the templates.
+1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
+   Where the module answers, how its forms are served and in which languages it reports.
+1. [The version 1 keys and what they became](#the-version-1-keys-and-what-they-became)<br>
+   Every key of the version-1 adapter with its successor, or with the reason it has none.
+
+## Where the keys live
+
 Every key the Business Cockpit reads lives below the two locations VanillaBP reserves for an extension:
 
 ```
@@ -13,17 +30,15 @@ tenant a workflow module is deployed under, and it reads that from `vanillabp.ad
 [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter/wiki/Configuration) owns.
 Configure the engine there, and the cockpit follows.
 
-There is one thing about your engine the cockpit insists on: its history level has to be `audit` or
-`full`, because that is where a workflow's lifecycle and a finished user task are read from. Camunda's
-default is `audit`, so this concerns you only if something in your application lowers it, and then the
-boot ends with a message saying so.
+## What the engine has to write
 
-1. [Where the reports go](#where-the-reports-go)<br>
-   The cockpit server's address, or the Kafka brokers, and the templates.
-1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
-   Where the module answers, how its forms are served and in which languages it reports.
-1. [The version 1 keys and what they became](#the-version-1-keys-and-what-they-became)<br>
-   Every key of the version-1 adapter with its successor, or with the reason it has none.
+There is one thing about your engine the cockpit insists on: it has to write history, because that is
+where a workflow's lifecycle and a finished user task are read from. Every Camunda level from
+`activity` upwards writes what is read, and Camunda's default is `audit`, so this concerns you only if
+something in your application switches the history off, and then the boot ends with a message naming
+the events the engine no longer writes. Who was a candidate for a task the engine has already finished
+with is the one thing which needs `full`, the only level at which Camunda keeps an identity-link log;
+below it such a task is shown without candidates.
 
 ## Where the reports go
 

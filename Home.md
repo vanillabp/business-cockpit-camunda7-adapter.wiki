@@ -128,13 +128,14 @@ delete reason, which is what the cockpit shows as cancelled.
 Only root process instances are reported. A called process is a step of a business case rather than a
 case of its own.
 
-This is also why the engine needs a history level of `audit` or `full`. At `none` it writes no
-process-instance history and no workflow would ever reach the cockpit; at `activity` it writes no task
-history, so a task somebody finished before its report was sent would be gone by the time the cockpit
-asked about it. Camunda's own default is `audit`, so an application which never touched the level has
-nothing to do. One which lowered it, through an engine plugin or a customizer of its own, is told so
-while it boots instead of ending up with a cockpit which stays empty and says nothing.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#7-an-engine-keeping-less-history-than-audit-ends-the-boot)
+This is also why the engine has to write history. What the cockpit reads is what the engine wrote about
+a process instance and what it wrote about a task, and every Camunda level from `activity` upwards
+writes both; what the levels above add is variable and form-property history, which is not read here.
+So `none` is the only one of Camunda's levels the cockpit cannot work with. Camunda's own default is
+`audit`, so an application which never touched the level has nothing to do, and one which switched the
+history off, through an engine plugin or a customizer of its own, is told so while it boots instead of
+ending up with a cockpit which stays empty and says nothing.
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#8-an-engine-writing-none-of-the-history-the-cockpit-reads-ends-the-boot)
 
 ### What runs when
 
