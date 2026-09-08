@@ -6,11 +6,11 @@ a handful of behaviours the cockpit shows you.
 1. [The dependency](#the-dependency)<br>
    Which artifact replaces the version-1 one, and what it no longer drags along.
 1. [The configuration](#the-configuration)<br>
-   Where the keys moved, and what happens to one you leave behind.
+   Why it stays as it is, and what happens to a key which is gone.
 1. [What the cockpit shows differently](#what-the-cockpit-shows-differently)<br>
    The behaviours you will notice in the cockpit after the upgrade.
 1. [What is gone](#what-is-gone)<br>
-   Settings and a database table the version-2 extension does without.
+   Two settings and a database table the version-2 extension does without.
 
 ## The dependency
 
@@ -26,22 +26,19 @@ release. This one is an extension of the VanillaBP core and depends on nothing o
 
 ## The configuration
 
-Every key moved from `vanillabp.cockpit` to `vanillabp.extensions.business-cockpit`, and from
-`vanillabp.workflow-modules.<id>.cockpit` to
-`vanillabp.workflow-modules.<id>.extensions.business-cockpit`. Most of them kept their name, the
-address of the cockpit server and everything else about that connection included: the timeouts, the
-proxy, the truststore and the client-credentials flow are configured exactly as they were. The full
-table, key by key, is on the [Configuration](Configuration) page.
+Your configuration stays where it is. The keys are the ones version 1 read, in the places version 1
+read them: `vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<id>.cockpit`
+for a workflow module, and `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit` with its
+`user-tasks.<task>.cockpit` for the two levels below it. A list stays a list and the group hierarchy
+stays a map of lists. What a key means is on the [Configuration](Configuration) page, and what went
+and why is in the last section of it.
 
-Two moves are worth checking by hand. A key you wrote per workflow or per user task stood below
-`vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit` and stands below `workflows` inside the
-module's own extension section now, so `cockpit.template-path` of a workflow becomes
-`…extensions.business-cockpit.workflows.<wf>.template-path`; the level did not disappear, it changed
-places. And `rest.connect-timeout` and `rest.read-timeout` are read as a span of time now, so a
-version-1 `20000` becomes `20s` or `PT20S` rather than staying a number of milliseconds.
-
-Nothing is silently ignored: a version-1 key left in place has no effect, and the extension ends the
-boot naming the version-2 key it is missing.
+Two things are worth checking by hand. A key which is gone, `rest.log` and `rest.retry.*` among
+them, does nothing on Spring Boot where it is left standing, and on Quarkus it ends the build with a
+message naming it: that platform refuses a key below `vanillabp` which nothing reads. And a workflow
+module which writes some of its keys and leaves the rest out ends the boot with a message naming
+every gap of the application, so a half-finished section is found on the first boot rather than in
+production.
 
 ## What the cockpit shows differently
 
@@ -83,11 +80,9 @@ default `audit` among them, so an engine you never lowered is one you need not t
 
 ## What is gone
 
-`user-tasks-enabled` and `workflow-list-enabled` switched the two halves of the cockpit off. An
-application which wants neither leaves the extension out of its dependencies.
-
 `group-hierarchy-bean-name` pointed at a bean which built the group hierarchy. The hierarchy is
-configuration now, written under `group-hierarchy.<group>`.
+configuration, and which groups may see a workflow module is answered by the
+`WorkflowModuleDetailsProvider` bean.
 
 `rest.log` switched a request log on. The REST client logs through SLF4J now, so the logging
 configuration of your application does it: set the logger
