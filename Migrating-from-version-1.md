@@ -14,9 +14,11 @@ a handful of behaviours the cockpit shows you.
 
 ## The dependency
 
-Version 1 was one artifact of the cockpit repository, `io.vanillabp.businesscockpit:camunda7`. It is
-replaced by the artifact of this repository, which comes in a variant per platform, see
-[Getting started](Home#getting-started). Version 1 had no Quarkus variant at all.
+Version 1 was an artifact of the cockpit repository,
+`io.vanillabp.businesscockpit:camunda7-spring-boot-adapter`, together with the
+`io.vanillabp.businesscockpit:adapters-commons` it depended on. It is replaced by the artifact of
+this repository, which comes in a variant per platform, see [Getting started](Home#getting-started).
+Version 1 had no Quarkus variant at all.
 
 The version-1 adapter depended on VanillaBP 1's `spring-boot-support`, which is why it could only run
 inside a Spring Boot application and only next to VanillaBP's own Camunda 7 adapter of the same
