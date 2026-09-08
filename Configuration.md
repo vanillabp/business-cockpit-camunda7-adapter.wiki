@@ -67,9 +67,23 @@ Version 1 of the Business Cockpit configured the same things below `vanillabp.co
 | Version 1 | Version 2 |
 |---|---|
 | `vanillabp.cockpit.rest.base-url` | `vanillabp.extensions.business-cockpit.rest.base-url` |
+| `vanillabp.cockpit.rest.authentication.username` | `vanillabp.extensions.business-cockpit.rest.username` |
+| `vanillabp.cockpit.rest.authentication.password` | `vanillabp.extensions.business-cockpit.rest.password` |
+| `vanillabp.cockpit.rest.authentication.basic` | gone; a user name and a password are sent as basic authentication and there is no second scheme to choose between |
+| `vanillabp.cockpit.rest.authentication.oauth.*` | gone |
+| `vanillabp.cockpit.rest.connect-timeout` | gone |
+| `vanillabp.cockpit.rest.read-timeout` | gone |
+| `vanillabp.cockpit.rest.log` | gone |
+| `vanillabp.cockpit.rest.proxy.host`, `.port`, `.username`, `.password` | gone |
+| `vanillabp.cockpit.rest.verify-ssl` | gone |
+| `vanillabp.cockpit.rest.ssl-truststore-filename` | gone |
+| `vanillabp.cockpit.rest.ssl-truststore-password` | gone |
+| `vanillabp.cockpit.rest.additional-get-parameters.<name>` | gone |
+| `vanillabp.cockpit.rest.retry.enabled`, `.max-attempts`, `.period`, `.max-period` | `vanillabp.outbox.*`, which is where a report waiting to be repeated is configured now |
 | `vanillabp.cockpit.kafka.topics.user-task` | `vanillabp.extensions.business-cockpit.kafka.topics.user-task` |
 | `vanillabp.cockpit.kafka.topics.workflow` | `vanillabp.extensions.business-cockpit.kafka.topics.workflow` |
 | `vanillabp.cockpit.kafka.topics.workflow-module` | `vanillabp.extensions.business-cockpit.kafka.topics.workflow-module` |
+| `vanillabp.cockpit.kafka.group-id-suffix` | gone |
 | `vanillabp.cockpit.template-loader-path` | `vanillabp.extensions.business-cockpit.template-loader-path` |
 | `vanillabp.workflow-modules.<id>.cockpit.workflow-module-uri` | `vanillabp.workflow-modules.<id>.extensions.business-cockpit.workflow-module-uri` |
 | `vanillabp.workflow-modules.<id>.cockpit.ui-uri-type` | `…extensions.business-cockpit.ui-uri-type` |
@@ -78,8 +92,6 @@ Version 1 of the Business Cockpit configured the same things below `vanillabp.co
 | `vanillabp.workflow-modules.<id>.cockpit.bpmn-description-language` | `…extensions.business-cockpit.bpmn-description-language` |
 | `vanillabp.workflow-modules.<id>.cockpit.group-hierarchy` | `…extensions.business-cockpit.group-hierarchy.<group>` |
 | `vanillabp.workflow-modules.<id>.cockpit.template-path` | `…extensions.business-cockpit.template-path` |
-| `vanillabp.cockpit.rest.username` | `vanillabp.extensions.business-cockpit.rest.username` |
-| `vanillabp.cockpit.rest.password` | `vanillabp.extensions.business-cockpit.rest.password` |
 | `vanillabp.cockpit.jwt.hmacSHA256-base64` | gone |
 | `vanillabp.cockpit.jwt.cookie.*` | gone |
 | `vanillabp.cockpit.user-tasks-enabled` | gone |
@@ -91,7 +103,15 @@ Version 1 of the Business Cockpit configured the same things below `vanillabp.co
 | `vanillabp.workflow-modules.<id>.workflows.<wf>.user-tasks.<task>.cockpit.template-path` | no key per user task; the module's `…extensions.business-cockpit.template-path` counts for all of them |
 | `workerId` | gone |
 
-The keys marked gone are keys the version-1 adapter has and version 2 has not. `user-tasks-enabled` and
+The keys marked gone are keys the version-1 adapter has and version 2 has not. Most of them described the
+connection to the cockpit server: the connect and read timeouts, the request log, the proxy, the truststore,
+the switch which turned certificate checking off, and the parameters version 1 appended to every GET. The
+version-2 client is configured with an address, a user and a password, and everything else about the
+connection is the platform's - a proxy and a truststore are set up for the application rather than for one of
+its clients. An application which cannot reach its cockpit server without one of those settings should say so
+on the [Business Cockpit](https://github.com/vanillabp/business-cockpit) repository: the client belongs to the
+neutral half, so a key it needs is added there and not here. The same holds for `kafka.group-id-suffix`, which
+named a consumer group; the extension only sends. `user-tasks-enabled` and
 `workflow-list-enabled` switched the two halves of the cockpit off; an application which wants neither
 leaves the extension out of its dependencies instead. `group-hierarchy-bean-name` pointed at a bean
 building the group hierarchy, which is written as configuration now under `group-hierarchy.<group>`. The
