@@ -96,6 +96,10 @@ Nothing is configured per adapter id. The Camunda 7 half reads what it needs abo
 configured Camunda 7 adapter ids are two engines, and both are observed: what the cockpit is told carries
 the id of the engine the workflow runs on, which is what keeps a migration between two engines apart.
 
+Which ids those are is VanillaBP's own answer, the same one the Camunda 7 adapter builds its engines
+for. So an id which stands only in `prioritized-adapters`, without a section of its own, is observed
+like any other, and so is the id an application configuring nothing at all has derived for it.
+
 ## What the extension does to your engine
 
 ### The listeners it installs
