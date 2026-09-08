@@ -2,7 +2,7 @@
 
 This adapter is what lets the [VanillaBP Business Cockpit](https://github.com/vanillabp/business-cockpit)
 show the user tasks and the business cases of an application whose workflows run on
-[Camunda 7](https://docs.camunda.org/). It is an **extension** of [VanillaBP](https://www.vanillabp.io)
+[Camunda 7](https://docs.camunda.org/). It is an extension of [VanillaBP](https://www.vanillabp.io)
 Version 2, not a BPMS adapter: the engine belongs to the
 [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter), and what this artifact adds
 is a pair of ears. It listens to the embedded engine, asks your application what a task or a case is
@@ -26,9 +26,11 @@ adds what a user of the Camunda 7 half has to know:
 ## Getting started
 
 Your application already runs on VanillaBP 2 with the Camunda 7 adapter and already has an outbox store,
-which on Camunda 7 means a relational database, the same one the engine runs on. Everything the cockpit
-observes is written into that store first and sent afterwards, so nothing is reported for a workflow
-which was rolled back and nothing is lost when the cockpit server is down.
+which on Camunda 7 means a relational database. Everything the cockpit observes is written into that
+store first and sent afterwards, so nothing is lost when the cockpit server is down and nothing is
+reported for a workflow which was rolled back. The store is the application's own database; an engine
+which was given a data source of its own keeps its tables somewhere else, and
+[Transactions](#transactions) says what that changes.
 
 ### Spring Boot
 
@@ -83,7 +85,7 @@ vanillabp:
 Every key is described on the [Configuration](Configuration) page, and a gap in this section ends the
 boot with a message naming the key which fills it.
 
-**Nothing is configured per adapter id.** The Camunda 7 half reads the engine's own settings out of
+Nothing is configured per adapter id. The Camunda 7 half reads what it needs about an engine out of
 `vanillabp.adapters.<id>.*`, which the Camunda 7 adapter already owns, and adds no key of its own. Two
 configured Camunda 7 adapter ids are two engines, and both are observed: what the cockpit is told carries
 the id of the engine the workflow runs on, which is what keeps a migration between two engines apart.
@@ -94,29 +96,29 @@ the id of the engine the workflow runs on, which is what keeps a migration betwe
 
 Your BPMN files are not touched, and neither is the model the engine deploys. On an embedded engine a
 listener is not written into a model but attached while the engine parses it, which is what this
-extension does: to **every user task** of every process of a workflow module it adds a listener for
+extension does: to every user task of every process of a workflow module it adds a listener for
 `create`, `update`, `complete` and `delete`.
 
-They are added as what Camunda calls **built-in** listeners rather than as listeners of the model, and
-that is deliberate. An operator who reassigns or deletes a task from a task list or from the Camunda web
+They are added as what Camunda calls built-in listeners rather than as listeners of the model, and that
+is deliberate. An operator who reassigns or deletes a task from a task list or from the Camunda web
 application asks the engine to skip the custom listeners, because those belong to the process and the
 operator is stepping outside it. The cockpit is not part of the process, it is the window onto it, so it
 still has to hear what happened. A task list showing an assignee nobody can correct is worse than no
 task list.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#1-the-cockpits-task-listeners-are-built-in-and-they-are-added-after-vanillabps)
 
-The listeners run **behind** the ones VanillaBP attached itself. That matters when a task is completed:
+The listeners run behind the ones VanillaBP attached itself. That matters when a task is completed:
 VanillaBP's own listener runs your `@WorkflowTask` method first, and the details provider the cockpit
 invokes afterwards is meant to see the workflow aggregate that method changed.
 
-Because the listeners sit on every user task, **every user task appears in the cockpit**, whether or not
-you wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the cockpit shows about a
+Because the listeners sit on every user task, every user task appears in the cockpit, whether or not you
+wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the cockpit shows about a
 task, never whether it shows it at all.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
 
 ### How it learns about workflows
 
-Started, completed and cancelled workflows come from the engine's own **history events**, through a
+Started, completed and cancelled workflows come from the engine's own history events, through a
 handler installed next to the engine's, so history is written exactly as before. No execution listener is
 added to any model for this, and a workflow whose end nobody modelled is still reported: a workflow
 terminated from the outside never reaches an end event, and Camunda records that as an end carrying a
@@ -125,6 +127,14 @@ delete reason, which is what the cockpit shows as cancelled.
 
 Only root process instances are reported. A called process is a step of a business case rather than a
 case of its own.
+
+This is also why the engine needs a history level of `audit` or `full`. At `none` it writes no
+process-instance history and no workflow would ever reach the cockpit; at `activity` it writes no task
+history, so a task somebody finished before its report was sent would be gone by the time the cockpit
+asked about it. Camunda's own default is `audit`, so an application which never touched the level has
+nothing to do. One which lowered it, through an engine plugin or a customizer of its own, is told so
+while it boots instead of ending up with a cockpit which stays empty and says nothing.
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#7-an-engine-keeping-less-history-than-audit-ends-the-boot)
 
 ### What runs when
 
@@ -148,25 +158,35 @@ sequenceDiagram
     D->>C: report
 ```
 
-Everything the cockpit shows is read **when the entry is dispatched**, which is after the engine's
+Everything the cockpit shows is read when the entry is dispatched, which is after the engine's
 transaction committed: the assignee, the candidates from the task's identity links, the due and follow-up
 dates, the BPMN names, the process version and the variables a `@TaskParam` parameter is bound from. A
 report therefore carries the current state rather than a state which was true when the event happened,
 and repeated changes of one task collapse into one report.
 
-A task which the engine has finished with in the meantime is read from history instead of being dropped;
-what history does not keep, the candidates and the variables, is then missing, and the rest is
-reported.
+A task which the engine has finished with in the meantime is read from history instead of being dropped.
+History keeps no variables, so a details provider of such a task sees none. Its candidates are read from
+the engine's identity-link log where there is one, which Camunda writes at history level `full`.
 
 ### Transactions
 
-The entry is written in the transaction the engine is in, so the cockpit hears about a task if and only
-if the workflow which created it was committed. An engine configured with
-`vanillabp.adapters.<id>.data-source-name` commits on its own and has no such transaction to share; the
-entry then gets one of its own, and the two commit separately.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#5-the-outbox-entry-is-written-in-the-engines-transaction-unless-the-engine-has-its-own)
+The entry is written in the transaction the engine's work happens in, so the cockpit hears about a task
+if and only if the workflow which created it was committed. Which transaction that is depends on the
+platform rather than on any single key.
+
+On Spring Boot an engine on the application's data source is built with the application's transaction
+manager, and the entry goes into the transaction your code is in. An engine which was given
+`vanillabp.adapters.<id>.data-source-name` gets a transaction manager of its own and commits without the
+application noticing, so the entry gets a transaction of its own as well. The two then commit
+separately, and a crash between them can leave the cockpit showing something the engine rolled back.
+
+On Quarkus every engine command runs in the caller's JTA transaction, a named data source included, and
+the entry always shares it. If you do give that engine a database of its own, declare both data sources
+as XA (`quarkus.datasource.<name>.jdbc.transactions: xa`): two data sources take part in one JTA
+transaction only as XA resources, and without that the entry cannot be written while the engine works.
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#6-which-transaction-the-entry-is-written-in-is-answered-by-the-platform-not-by-a-property)
 
 ## Supported Camunda version
 
 This extension reaches into engine internals, a parse listener and a history event handler, so it is
-built against the same Camunda **7.24.x** the VanillaBP Camunda 7 adapter pins.
+built against the same Camunda 7.24.x the VanillaBP Camunda 7 adapter pins.

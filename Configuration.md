@@ -8,15 +8,22 @@ vanillabp.workflow-modules.<moduleId>.extensions.business-cockpit.<key>
 A workflow module's value wins per key, and the module keeps whatever the global section says about the
 rest, so a setting which is the same everywhere is written once at the top.
 
-**The Camunda 7 half of the cockpit adds no key of its own.** What it needs to know about an engine is the
-tenant a workflow module is deployed under and whether the engine runs on a data source of its own, and
-it reads both from `vanillabp.adapters.<id>.*`, which the
+The Camunda 7 half of the cockpit adds no key of its own. What it has to know about an engine is the
+tenant a workflow module is deployed under, and it reads that from `vanillabp.adapters.<id>.*`, which the
 [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter/wiki/Configuration) owns.
 Configure the engine there, and the cockpit follows.
 
-1. [Where the reports go](#where-the-reports-go)
-1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)
-1. [The version 1 keys and what they became](#the-version-1-keys-and-what-they-became)
+There is one thing about your engine the cockpit insists on: its history level has to be `audit` or
+`full`, because that is where a workflow's lifecycle and a finished user task are read from. Camunda's
+default is `audit`, so this concerns you only if something in your application lowers it, and then the
+boot ends with a message saying so.
+
+1. [Where the reports go](#where-the-reports-go)<br>
+   The cockpit server's address, or the Kafka brokers, and the templates.
+1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
+   Where the module answers, how its forms are served and in which languages it reports.
+1. [The version 1 keys and what they became](#the-version-1-keys-and-what-they-became)<br>
+   Every key of the version-1 adapter with its successor, or with the reason it has none.
 
 ## Where the reports go
 
@@ -71,11 +78,34 @@ Version 1 of the Business Cockpit configured the same things below `vanillabp.co
 | `vanillabp.workflow-modules.<id>.cockpit.bpmn-description-language` | `…extensions.business-cockpit.bpmn-description-language` |
 | `vanillabp.workflow-modules.<id>.cockpit.group-hierarchy` | `…extensions.business-cockpit.group-hierarchy.<group>` |
 | `vanillabp.workflow-modules.<id>.cockpit.template-path` | `…extensions.business-cockpit.template-path` |
+| `vanillabp.cockpit.rest.username` | `vanillabp.extensions.business-cockpit.rest.username` |
+| `vanillabp.cockpit.rest.password` | `vanillabp.extensions.business-cockpit.rest.password` |
+| `vanillabp.cockpit.jwt.hmacSHA256-base64` | gone |
+| `vanillabp.cockpit.jwt.cookie.*` | gone |
+| `vanillabp.cockpit.user-tasks-enabled` | gone |
+| `vanillabp.cockpit.workflow-list-enabled` | gone |
+| `vanillabp.workflow-modules.<id>.cockpit.group-hierarchy-bean-name` | gone |
+| `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit.bpmn-description-language` | no key per workflow; the module's `…extensions.business-cockpit.bpmn-description-language` counts for all of them |
+| `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit.i18n-languages` | no key per workflow; the module's `…extensions.business-cockpit.i18n-languages` counts for all of them |
+| `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit.template-path` | no key per workflow; the module's `…extensions.business-cockpit.template-path` counts for all of them |
+| `vanillabp.workflow-modules.<id>.workflows.<wf>.user-tasks.<task>.cockpit.template-path` | no key per user task; the module's `…extensions.business-cockpit.template-path` counts for all of them |
+| `workerId` | gone |
 
-Three version-1 keys have no successor. `user-tasks-enabled` and `workflow-list-enabled` switched the two
-halves of the cockpit off; an application which wants neither leaves the extension out instead.
-`group-hierarchy-bean-name` pointed at a bean building the hierarchy; the hierarchy is configuration now
-and is written under `group-hierarchy.<group>`.
+The keys marked gone are keys the version-1 adapter has and version 2 has not. `user-tasks-enabled` and
+`workflow-list-enabled` switched the two halves of the cockpit off; an application which wants neither
+leaves the extension out of its dependencies instead. `group-hierarchy-bean-name` pointed at a bean
+building the group hierarchy, which is written as configuration now under `group-hierarchy.<group>`. The
+`jwt` keys were bound by the version-1 adapter and never used by it; the cockpit server configures its
+own tokens. `workerId` was a property of the application rather than of the cockpit, and it named the
+instance a report came from; the extension takes the host name for that and asks for nothing.
+
+Two levels of the version-1 configuration have no counterpart at all: a key written per workflow
+(`workflows.<wf>.cockpit.*`) and one written per user task (`user-tasks.<task>.cockpit.template-path`).
+The extension reads its keys globally and per workflow module, so an application which described its
+workflows one by one moves those values up to the module. If several workflows of one module really
+disagree about a language or a template path, say so on the
+[Business Cockpit](https://github.com/vanillabp/business-cockpit) repository: the levels are the neutral
+half's to add, not this one's.
 
 The Kafka connection is configured by the extension itself now rather than taken from the application's
 Spring Kafka settings, which is why `kafka.bootstrap-servers` and `kafka.properties.*` exist.
