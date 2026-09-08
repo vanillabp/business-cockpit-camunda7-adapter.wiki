@@ -1,0 +1,84 @@
+Every key the Business Cockpit reads lives below the two locations VanillaBP reserves for an extension:
+
+```
+vanillabp.extensions.business-cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.extensions.business-cockpit.<key>
+```
+
+A workflow module's value wins per key, and the module keeps whatever the global section says about the
+rest, so a setting which is the same everywhere is written once at the top.
+
+**The Camunda 7 half of the cockpit adds no key of its own.** What it needs to know about an engine is the
+tenant a workflow module is deployed under and whether the engine runs on a data source of its own, and
+it reads both from `vanillabp.adapters.<id>.*`, which the
+[VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter/wiki/Configuration) owns.
+Configure the engine there, and the cockpit follows.
+
+1. [Where the reports go](#where-the-reports-go)
+1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)
+1. [The version 1 keys and what they became](#the-version-1-keys-and-what-they-became)
+
+## Where the reports go
+
+Exactly one transport is configured. Neither of them, or both, ends the boot with a message naming the
+keys of both.
+
+| Key | What it is |
+|---|---|
+| `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of the REST transport |
+| `rest.username` | The user of the basic authentication the server expects, where it expects one |
+| `rest.password` | The password belonging to it |
+| `kafka.bootstrap-servers` | The brokers, and with them the choice of the Kafka transport |
+| `kafka.topics.user-task` | The topic user-task reports go to |
+| `kafka.topics.workflow` | The topic workflow reports go to |
+| `kafka.topics.workflow-module` | The topic a workflow module registers itself on |
+| `kafka.properties.<name>` | Any further producer setting, handed to the client unchanged |
+| `template-loader-path` | The directory the title templates are loaded from |
+
+## What a workflow module tells the cockpit
+
+These are usually written per workflow module, because that is what they are about.
+
+| Key | What it is |
+|---|---|
+| `workflow-module-uri` | Where the module answers the cockpit's provider APIs |
+| `ui-uri-type` | `EXTERNAL` or `WEBPACK_MF_REACT` |
+| `ui-uri-path` | Where the module's forms are served from |
+| `i18n-languages` | The languages titles are reported in, comma separated |
+| `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
+| `group-hierarchy.<group>` | Which groups a group stands for, comma separated |
+| `template-path` | The segment this module contributes to the template lookup path |
+
+A gap is reported at startup, and every gap of the application is reported in one boot, each line naming
+the key which fixes it.
+
+## The version 1 keys and what they became
+
+Version 1 of the Business Cockpit configured the same things below `vanillabp.cockpit` and
+`vanillabp.workflow-modules.<id>.cockpit`.
+
+| Version 1 | Version 2 |
+|---|---|
+| `vanillabp.cockpit.rest.base-url` | `vanillabp.extensions.business-cockpit.rest.base-url` |
+| `vanillabp.cockpit.kafka.topics.user-task` | `vanillabp.extensions.business-cockpit.kafka.topics.user-task` |
+| `vanillabp.cockpit.kafka.topics.workflow` | `vanillabp.extensions.business-cockpit.kafka.topics.workflow` |
+| `vanillabp.cockpit.kafka.topics.workflow-module` | `vanillabp.extensions.business-cockpit.kafka.topics.workflow-module` |
+| `vanillabp.cockpit.template-loader-path` | `vanillabp.extensions.business-cockpit.template-loader-path` |
+| `vanillabp.workflow-modules.<id>.cockpit.workflow-module-uri` | `vanillabp.workflow-modules.<id>.extensions.business-cockpit.workflow-module-uri` |
+| `vanillabp.workflow-modules.<id>.cockpit.ui-uri-type` | `…extensions.business-cockpit.ui-uri-type` |
+| `vanillabp.workflow-modules.<id>.cockpit.ui-uri-path` | `…extensions.business-cockpit.ui-uri-path` |
+| `vanillabp.workflow-modules.<id>.cockpit.i18n-languages` | `…extensions.business-cockpit.i18n-languages` |
+| `vanillabp.workflow-modules.<id>.cockpit.bpmn-description-language` | `…extensions.business-cockpit.bpmn-description-language` |
+| `vanillabp.workflow-modules.<id>.cockpit.group-hierarchy` | `…extensions.business-cockpit.group-hierarchy.<group>` |
+| `vanillabp.workflow-modules.<id>.cockpit.template-path` | `…extensions.business-cockpit.template-path` |
+
+Three version-1 keys have no successor. `user-tasks-enabled` and `workflow-list-enabled` switched the two
+halves of the cockpit off; an application which wants neither leaves the extension out instead.
+`group-hierarchy-bean-name` pointed at a bean building the hierarchy; the hierarchy is configuration now
+and is written under `group-hierarchy.<group>`.
+
+The Kafka connection is configured by the extension itself now rather than taken from the application's
+Spring Kafka settings, which is why `kafka.bootstrap-servers` and `kafka.properties.*` exist.
+
+What else changes for an application coming from version 1 is on
+[Migrating from Version 1](Migrating-from-version-1).
