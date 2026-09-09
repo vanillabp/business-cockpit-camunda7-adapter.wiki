@@ -10,7 +10,7 @@ a handful of behaviours the cockpit shows you.
 1. [What the cockpit shows differently](#what-the-cockpit-shows-differently)<br>
    The behaviours you will notice in the cockpit after the upgrade.
 1. [What is gone](#what-is-gone)<br>
-   Two settings and a database table the version-2 extension does without.
+   Two settings and a database table the version-2 adapter does without.
 
 ## The dependency
 
@@ -22,7 +22,7 @@ Version 1 had no Quarkus variant at all.
 
 The version-1 adapter depended on VanillaBP 1's `spring-boot-support`, which is why it could only run
 inside a Spring Boot application and only next to VanillaBP's own Camunda 7 adapter of the same
-release. This one is an extension of the VanillaBP core and depends on nothing of the sort.
+release. This one plugs into the VanillaBP core and depends on nothing of the sort.
 
 ## The configuration
 

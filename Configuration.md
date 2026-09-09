@@ -158,10 +158,10 @@ Every key not named here is the key it was, in the place it was. These are gone,
 | `rest.log` | the client logs through SLF4J, so set the logger `io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` |
 | `rest.additional-get-parameters.<name>` | it appended query parameters to GET requests, and every report is a POST |
 | `rest.retry.enabled`, `.max-attempts`, `.period`, `.max-period` | a failed report waits in the outbox and is repeated from there, which `vanillabp.outbox.*` configures |
-| `kafka.group-id-suffix` | it made a consumer group unique, and the extension only produces |
+| `kafka.group-id-suffix` | it made a consumer group unique, and the adapter only produces |
 | `jwt.hmacSHA256-base64`, `jwt.cookie.*` | version 1 bound them and read them nowhere, and the cockpit server configures its own tokens |
 | `group-hierarchy-bean-name` | the hierarchy is configuration, and which groups may see a module is answered by the `WorkflowModuleDetailsProvider` bean |
-| `workerId` | it named the instance a report came from, and the extension takes the host name for that |
+| `workerId` | it named the instance a report came from, and the adapter takes the host name for that |
 
 Three keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version 1
 took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`: the cockpit builds its own

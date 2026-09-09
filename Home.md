@@ -2,10 +2,10 @@
 
 This adapter is what lets the [VanillaBP Business Cockpit](https://github.com/vanillabp/business-cockpit)
 show the user tasks and the business cases of an application whose workflows run on
-[Camunda 7](https://docs.camunda.org/). It is an extension of [VanillaBP](https://www.vanillabp.io)
-Version 2, not a BPMS adapter: the engine belongs to the
-[VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter), and what this artifact adds
-is a pair of ears. It listens to the embedded engine, asks your application what a task or a case is
+[Camunda 7](https://docs.camunda.org/). It is a cockpit adapter, not a BPMS adapter: the engine belongs
+to the [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter), and what this
+artifact adds is a pair of ears. It runs inside an application on
+[VanillaBP](https://www.vanillabp.io) Version 2. It listens to the embedded engine, asks your application what a task or a case is
 about, and hands the result to the cockpit server.
 
 Everything which is the same whichever engine you run on belongs to the cockpit itself: the transports
@@ -23,12 +23,12 @@ adds what a user of the Camunda 7 half has to know:
    The one dependency per platform, and what has to be there already.
 1. [Configuration](Configuration)<br>
    Every key the cockpit reads, and the version-1 key it replaces.
-1. [What the extension does to your engine](#what-the-extension-does-to-your-engine)<br>
+1. [What this adapter does to your engine](#what-this-adapter-does-to-your-engine)<br>
    The listeners it installs, why they are built-in, and what it reads back later.
 1. [Migrating from Version 1](Migrating-from-version-1)<br>
    What changes for an application which ran the version-1 cockpit adapter.
 1. [Supported Camunda version](#supported-camunda-version)<br>
-   Which Camunda 7 this extension is built against, and why it is that one.
+   Which Camunda 7 this adapter is built against, and why it is that one.
 
 ## Getting started
 
@@ -45,7 +45,7 @@ its own aggregate reaches, which VanillaBP works out from the workflow the event
 
 ### Spring Boot
 
-One dependency; it pulls in the platform-neutral half of the cockpit extension:
+One dependency; it pulls in the platform-neutral half of the cockpit adapter:
 
 ```xml
 <dependency>
@@ -105,13 +105,13 @@ Which ids those are is VanillaBP's own answer, the same one the Camunda 7 adapte
 for. So an id which stands only in `prioritized-adapters`, without a section of its own, is observed
 like any other, and so is the id an application configuring nothing at all has derived for it.
 
-## What the extension does to your engine
+## What this adapter does to your engine
 
 ### The listeners it installs
 
 Your BPMN files are not touched, and neither is the model the engine deploys. On an embedded engine a
 listener is not written into a model but attached while the engine parses it, which is what this
-extension does: to every user task of every process of a workflow module it adds a listener for
+adapter does: to every user task of every process of a workflow module it adds a listener for
 `create`, `update`, `complete` and `delete`.
 
 They are added as what Camunda calls built-in listeners rather than as listeners of the model, and that
@@ -206,5 +206,5 @@ report is lost together with the engine's own transaction.
 
 ## Supported Camunda version
 
-This extension reaches into engine internals, a parse listener and a history event handler, so it is
+This adapter reaches into engine internals, a parse listener and a history event handler, so it is
 built against the same Camunda 7.24.x the VanillaBP Camunda 7 adapter pins.
