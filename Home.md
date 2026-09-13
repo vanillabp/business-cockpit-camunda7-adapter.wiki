@@ -179,6 +179,12 @@ A task which the engine has finished with in the meantime is read from history i
 History keeps no variables, so a details provider of such a task sees none. Its candidates are read from
 the engine's identity-link log where there is one, which Camunda writes at history level `full`.
 
+Where the history has nothing either, because the database was cleaned up, the adapter has no answer to
+give. A report about a task which is still running is dropped then, and the log names the task and the
+adapter which was asked. An end is reported anyway, with its identifiers and without business data,
+because a completion which never arrives leaves a task the cockpit shows as open forever. That is
+logged as well, so the case can be found again.
+
 ### Transactions
 
 The entry is written in the transaction the engine's work happens in, so the cockpit hears about a task
