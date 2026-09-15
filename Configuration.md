@@ -26,14 +26,14 @@ vanillabp.workflow-modules.<moduleId>.workflows.<wf>.cockpit.<key>
 vanillabp.workflow-modules.<moduleId>.workflows.<wf>.user-tasks.<task>.cockpit.<key>
 ```
 
-The most specific value wins per key: what a user task says beats what its workflow says, and what a
-workflow says beats what its workflow module says. What holds for the whole application, which is the
-transport, the templates and the two switches, is written once at the top and exists nowhere else.
+The most specific value wins per key. What a user task says beats what its workflow says, and what a
+workflow says beats what its workflow module says. What holds for the whole application is written
+once at the top and exists nowhere else: the transport, the templates and the two switches.
 
-VanillaBP reads nothing below `vanillabp.cockpit`, so the cockpit binds that part of the tree itself on
-both platforms. On Quarkus that binding is also what lets the application start, because a key below
-`vanillabp` which nothing declares ends the startup there: a misspelled key ends the Quarkus build with
-a message naming it and the key it was nearest to, and a key of version 1 which is gone ends it with
+VanillaBP reads nothing below `vanillabp.cockpit`, so the cockpit binds that part of the tree itself
+on both platforms. On Quarkus that binding is also what lets the application start: a key below
+`vanillabp` which nothing declares ends the startup there. A misspelled key ends the Quarkus build
+with a message naming it and the key it was nearest to. A key of version 1 which is gone ends it with
 what became of that key. Spring Boot ignores both.
 
 A workflow module's own defaults file (`<moduleId>.yaml` next to its BPMN files) carries these keys as
@@ -46,18 +46,20 @@ Configure the engine there, and the cockpit follows.
 
 ## What the engine has to write
 
-There is one thing about your engine the cockpit insists on: it has to write history, because that is
+There is one thing about your engine the cockpit insists on. It has to write history, because that is
 where a workflow's lifecycle and a finished user task are read from. Every Camunda level from
-`activity` upwards writes what is read, and Camunda's default is `audit`, so this concerns you only if
-something in your application switches the history off, and then the boot ends with a message naming
-the events the engine no longer writes. Who was a candidate for a task the engine has already finished
-with is the one thing which needs `full`, the only level at which Camunda keeps an identity-link log;
-below it such a task is shown without candidates.
+`activity` upwards writes what is read, and Camunda's default is `audit`. So this concerns you only
+if something in your application switches the history off, and then the boot ends with a message
+naming the events the engine no longer writes.
+
+One thing needs more than that: who was a candidate for a task the engine has already finished with.
+It comes from the identity-link log, which Camunda keeps at `full` alone. Below that level such a
+task is shown without candidates.
 
 ## Where the reports go
 
-Exactly one transport is configured. Neither of them, or both, ends the boot with a message naming the
-keys of both. These keys stand below `vanillabp.cockpit`.
+Configure exactly one transport. If you configure neither, or both, the boot ends with a message
+naming the keys of both. These keys stand below `vanillabp.cockpit`.
 
 | Key | What it is |
 |---|---|
@@ -69,7 +71,7 @@ keys of both. These keys stand below `vanillabp.cockpit`.
 | `rest.authentication.oauth.base-url` | Where tokens are issued, and with it the choice of the client-credentials flow |
 | `rest.authentication.oauth.client-id`, `rest.authentication.oauth.client-secret` | The client the token is asked for |
 | `rest.authentication.oauth.basic` | `true` sends the client in an `Authorization` header rather than in the token request |
-| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take, as the number of milliseconds version 1 expected or written with a unit (`1500ms`, `PT20S`); 1.5 and 10 seconds by default |
+| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take. Write the number of milliseconds version 1 expected, or write a unit (`1500ms`, `PT20S`). 1.5 and 10 seconds by default |
 | `rest.proxy.host`, `rest.proxy.port` | The HTTP proxy the cockpit server is reached through |
 | `rest.proxy.username`, `rest.proxy.password` | The user that proxy expects, where it expects one |
 | `rest.verify-ssl` | `false` switches the certificate check off altogether |
@@ -81,12 +83,13 @@ keys of both. These keys stand below `vanillabp.cockpit`.
 | `kafka.properties.<name>` | Any further producer setting, handed to the client unchanged |
 | `template-loader-path` | The directory the title templates are loaded from |
 
-The client-credentials flow configures its own connection, the way it did in version 1: `connect-timeout`,
-`read-timeout`, `verify-ssl`, `ssl-truststore-filename`, `ssl-truststore-password` and `proxy.*` below
-`rest.authentication.oauth` describe the way to the authorization server and inherit nothing from
-`rest.*`. An authorization server behind another proxy stays reachable because of it.
+The client-credentials flow configures its own connection, the way it did in version 1. Below
+`rest.authentication.oauth` the keys `connect-timeout`, `read-timeout`, `verify-ssl`,
+`ssl-truststore-filename`, `ssl-truststore-password` and `proxy.*` describe the way to the
+authorization server, and they inherit nothing from `rest.*`. That is what keeps an authorization
+server behind another proxy reachable.
 
-There is no key switching a request log on: the REST client logs through SLF4J, so the logging
+There is no key switching a request log on. The REST client logs through SLF4J, so the logging
 configuration of your application does it. Set the logger
 `io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` to see what is sent.
 
@@ -104,9 +107,9 @@ These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that 
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
 | `template-path` | The segment this module contributes to the template lookup path |
 
-A gap is reported at startup, and every gap of the application is reported in one boot, each line naming
-the key which fixes it. A workflow module which writes none of these keys reports nothing to the cockpit,
-and the log says so while the application starts.
+A gap is reported while the application starts. Every gap of the application is reported in one boot,
+and each line names the key which fixes it. A workflow module which writes none of these keys reports
+nothing to the cockpit, and the log says so while the application starts.
 
 ## What one workflow or one user task says for itself
 
@@ -146,8 +149,8 @@ vanillabp:
 | `workflows.<wf>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
 | `workflows.<wf>.user-tasks.<task>.cockpit.template-path` | The segment this user task contributes |
 
-The module still has to name `i18n-languages` and `bpmn-description-language`; a workflow which says
-nothing is a workflow reported the way its module is.
+The module still has to name `i18n-languages` and `bpmn-description-language`. A workflow which says
+nothing is reported the way its module is.
 
 ## What changed against version 1
 
@@ -164,15 +167,15 @@ Every key not named here is the key it was, in the place it was. These are gone,
 | `workerId` | it named the instance a report came from, and the adapter takes the host name for that |
 
 Three keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version 1
-took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`: the cockpit builds its own
+took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`. The cockpit builds its own
 producer now, and does so on both platforms. `process-engine-api.remembered-user-tasks` belongs to the
 cockpit's Process-Engine-API half and does nothing in an application running on Camunda 7. The keys of
 the Camunda 8 half which are gone are named on that BPMS' own page.
 
 Two things behave differently while they are spelled the same. The timeouts accept the number of
-milliseconds version 1 expected and the spelling both platforms use, and they keep version 1's defaults
-of 1.5 and 10 seconds. And every setting is read and validated while the application starts rather than
-when the first event arrives, so the log of the first boot is what you work from.
+milliseconds version 1 expected as well as the spelling both platforms use, and they keep version 1's
+defaults of 1.5 and 10 seconds. And every setting is read and checked while the application starts,
+rather than when the first event arrives, so the log of the first boot is what you work from.
 
 What else changes for an application coming from version 1 is on
 [Migrating from Version 1](Migrating-from-version-1).
