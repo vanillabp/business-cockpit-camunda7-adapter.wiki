@@ -20,8 +20,8 @@ Version 1 was an artifact of the cockpit repository,
 this repository, which comes in a variant per platform, see [Getting started](Home#getting-started).
 Version 1 had no Quarkus variant at all.
 
-The version-1 adapter depended on VanillaBP 1's `spring-boot-support`, which is why it could only run
-inside a Spring Boot application and only next to VanillaBP's own Camunda 7 adapter of the same
+The version-1 adapter depended on VanillaBP 1's `spring-boot-support`. It could therefore only run
+inside a Spring Boot application, and only next to VanillaBP's own Camunda 7 adapter of the same
 release. This one plugs into the VanillaBP core and depends on nothing of the sort.
 
 ## The configuration
@@ -33,26 +33,26 @@ for a workflow module, and `vanillabp.workflow-modules.<id>.workflows.<wf>.cockp
 stays a map of lists. What a key means is on the [Configuration](Configuration) page, and what went
 and why is in the last section of it.
 
-Two things are worth checking by hand. A key which is gone, `rest.log` and `rest.retry.*` among
-them, does nothing on Spring Boot where it is left standing, and on Quarkus it ends the build with a
-message naming it: that platform refuses a key below `vanillabp` which nothing reads. And a workflow
-module which writes some of its keys and leaves the rest out ends the boot with a message naming
-every gap of the application, so a half-finished section is found on the first boot rather than in
-production.
+Two things are worth checking by hand. The first is a key which is gone, `rest.log` and
+`rest.retry.*` among them. Left standing on Spring Boot it does nothing. On Quarkus it ends the
+build with a message naming it, because that platform refuses a key below `vanillabp` which nothing
+reads. The second is a workflow module which writes some of its keys and leaves the rest out. That
+ends the boot with a message naming every gap of the application, so a half-finished section is
+found on the first boot rather than in production.
 
 ## What the cockpit shows differently
 
 Every user task appears now. Version 1 reported a user task only when a `@UserTaskDetailsProvider`
 matched it, and dropped the event otherwise without saying so. Now every user task of a deployed
-process is reported, and a provider decides how much the cockpit shows about it rather than whether it
-shows it. Expect tasks in the cockpit which were not there before; give them a provider or a template
-if their BPMN name is not the title you want.
+process is reported, and a provider decides how much the cockpit shows about it rather than whether
+it shows it. Expect tasks in the cockpit which were not there before. Give them a provider or a
+template if their BPMN name is not the title you want.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
 
 Nothing is lost when the cockpit server is down. Version 1 sent its reports after the transaction
-committed and forgot them when the send failed. A report is now an outbox entry written in the same
-transaction as the work which caused it, retried until the server takes it. What you see of that is a
-report arriving later than it used to, and a burst of changes to one task arriving as one report
+committed, and forgot them when the send failed. A report is now an outbox entry, written in the same
+transaction as the work which caused it and repeated until the server takes it. What you see of that
+is a report arriving later than it used to, and a burst of changes to one task arriving as one report
 carrying the current state.
 
 Event ids are stable. Version 1 built the id of an event from `System.nanoTime()`, so the same engine
@@ -73,10 +73,11 @@ enclosing scopes included, so a parameter which resolved before still resolves.
 inject it whether it used it or not. It is injected only where it is used now.
 
 One thing your engine has to satisfy which version 1 never asked about: it has to write history.
-Version 1 read a workflow's lifecycle from the Camunda Spring Boot starter's eventing, this one reads
-it from the engine's history, so an engine whose history is switched off ends the boot with a message
-rather than leaving the cockpit empty. Every level from `activity` upwards writes what is read, Camunda's
-default `audit` among them, so an engine you never lowered is one you need not touch.
+Version 1 read a workflow's lifecycle from the Camunda Spring Boot starter's eventing, and this one
+reads it from the engine's history. An engine whose history is switched off therefore ends the boot
+with a message rather than leaving the cockpit empty. Every level from `activity` upwards writes what
+is read, Camunda's default `audit` among them, so an engine you never lowered is one you need not
+touch.
 
 ## What is gone
 
