@@ -197,13 +197,20 @@ manager, and the entry goes into the transaction your code is in. An engine whic
 application noticing, so the entry gets a transaction of its own as well. The two then commit
 separately, and a crash between them can leave the cockpit showing something the engine rolled back.
 
-On Quarkus every engine command runs in the caller's JTA transaction, a named data source included, and
-the entry always shares it. If you do give that engine a database of its own, declare every data source
-of the application as XA (`quarkus.datasource.<name>.jdbc.transactions: xa`), the one the outbox store
-writes into included: several data sources take part in one JTA transaction only as XA resources.
-Without that the entry fails with `Failed to enlist` the moment the engine reports something, and the
-report is lost together with the engine's own transaction.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#6-which-transaction-the-entry-is-written-in-is-answered-by-the-platform-not-by-a-property)
+On Quarkus the sentence is the same one, and the Camunda 7 adapter is what says it: an engine on a data
+source of its own does not join the caller's transaction, so the entry gets a transaction of its own
+there as well. Entry and engine work then commit separately, with the same consequence as on Spring
+Boot.
+
+XA is not required for any of this. An earlier version of this adapter had the entry ride the engine's
+JTA transaction, and that needed `quarkus.datasource.<name>.jdbc.transactions: xa` on every data source
+involved, because a second one is enlisted only as an XA resource. The entry enlists nothing of the
+engine's any more, so it neither needs the setting nor gains anything from it. Declare your data
+sources as XA if something else in your application needs it.
+
+What does buy you one commit for both is giving the engine no database of its own: on one data source
+the entry is written in the transaction your code is in, on either platform.
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#9-the-adapter-answers-whether-the-entry-joins-the-engines-transaction-and-it-answers-the-same-on-both-platforms)
 
 ## Supported Camunda version
 
