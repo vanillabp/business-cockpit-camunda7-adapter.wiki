@@ -187,8 +187,8 @@ only read, but what is read has to be right.
 
 The one thing an event does not say is who started the case. Camunda 7 records that in the history of
 the process instance, so a case carries it in the report of its creation, and the cockpit keeps it from
-there. What a user task reports as its initiator is who the engine is acting for, which is who caused
-the event.
+there. A user task reports no initiator at all: the adapter does not fill that field, and nothing is
+put in its place.
 
 Where the engine says nothing about a task or a case - a workflow module which was never deployed, an
 instance without a business key - nothing is reported and the log says which task or which case it was.
