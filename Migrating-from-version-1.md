@@ -53,17 +53,16 @@ Nothing is lost when the cockpit server is down. Version 1 sent its reports afte
 committed, and forgot them when the send failed. A report is now an outbox entry, written in the same
 transaction as the work which caused it and repeated until the server takes it. What you see of that
 is a report arriving later than it used to, and a burst of changes to one task arriving as one report
-carrying the current state.
+carrying the youngest of them.
 
 Event ids are stable. Version 1 built the id of an event from `System.nanoTime()`, so the same engine
 event reported twice looked like two events. It is the task's id and the event's name now, so a
 repetition is recognizable as one.
 
-A user task is read when the report is sent rather than when the event happened. The assignee, the
-candidates, the dates and the variables a `@TaskParam` parameter is bound from are read at that point.
-A task which the engine has finished with by then is read from history, which keeps no variables, so a
-details provider of such a task sees none. Its candidates come from the engine's identity-link log
-where the history level is `full`, and are empty otherwise.
+A user task is read where version 1 read it: in the listener, at the moment of the event. The
+assignee, the candidates, the dates and the variables a `@TaskParam` parameter is bound from come off
+the task the engine handed over, and a completed task therefore reports what it saw. What travels to
+the cockpit server afterwards is that report, not a second reading.
 
 `@TaskParam` sees more than it did. Version 1 bound such a parameter from the variables local to the
 task's execution. It is bound from every variable the task can see now, the process variables of the
@@ -75,9 +74,9 @@ inject it whether it used it or not. It is injected only where it is used now.
 One thing your engine has to satisfy which version 1 never asked about: it has to write history.
 Version 1 read a workflow's lifecycle from the Camunda Spring Boot starter's eventing, and this one
 reads it from the engine's history. An engine whose history is switched off therefore ends the boot
-with a message rather than leaving the cockpit empty. Every level from `activity` upwards writes what
-is read, Camunda's default `audit` among them, so an engine you never lowered is one you need not
-touch.
+with a message rather than leaving the cockpit without a single case. Every level from `activity`
+upwards writes what is read, Camunda's default `audit` among them, so an engine you never lowered is
+one you need not touch.
 
 ## What is gone
 

@@ -5,7 +5,7 @@ and what changed against version 1.
    The four sections the cockpit is configured in, which of them wins, and where the engine itself is
    configured.
 1. [What the engine has to write](#what-the-engine-has-to-write)<br>
-   The history the cockpit reads back, and the one detail a higher level buys you.
+   The history a business case is read from, and why a user task needs none of it.
 1. [Where the reports go](#where-the-reports-go)<br>
    The cockpit server's address or the Kafka brokers, and the rest of that connection.
 1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
@@ -47,14 +47,14 @@ Configure the engine there, and the cockpit follows.
 ## What the engine has to write
 
 There is one thing about your engine the cockpit insists on. It has to write history, because that is
-where a workflow's lifecycle and a finished user task are read from. Every Camunda level from
+where a workflow's start, its end and its cancellation are read from. Every Camunda level from
 `activity` upwards writes what is read, and Camunda's default is `audit`. So this concerns you only
 if something in your application switches the history off, and then the boot ends with a message
 naming the events the engine no longer writes.
 
-One thing needs more than that: who was a candidate for a task the engine has already finished with.
-It comes from the identity-link log, which Camunda keeps at `full` alone. Below that level such a
-task is shown without candidates.
+A user task needs none of that history. Its report is built while the engine's listener runs, out of
+the task the engine handed over, so an engine which writes no task history at all shows its tasks in
+the cockpit with everything they carry.
 
 ## Where the reports go
 

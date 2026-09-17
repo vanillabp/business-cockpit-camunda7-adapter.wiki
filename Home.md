@@ -24,8 +24,8 @@ adds what a user of the Camunda 7 half has to know:
 1. [Configuration](Configuration)<br>
    Every key the cockpit reads, and the version-1 key it replaces.
 1. [What this adapter does to your engine](#what-this-adapter-does-to-your-engine)<br>
-   The listeners it installs, why they are built-in, what it reads back later and which version
-   of your model it reports.
+   The listeners it installs, why they are built-in, what a report carries and which version of
+   your model it reports.
 1. [Migrating from Version 1](Migrating-from-version-1)<br>
    What changes for an application which ran the version-1 cockpit adapter.
 1. [Supported Camunda version](#supported-camunda-version)<br>
@@ -140,51 +140,61 @@ Only root process instances are reported. A called process is a step of a busine
 case of its own.
 
 This is also why the engine has to write history. What the cockpit reads is what the engine wrote about
-a process instance and what it wrote about a task, and every Camunda level from `activity` upwards
-writes both; what the levels above add is variable and form-property history, which is not read here.
-So `none` is the only one of Camunda's levels the cockpit cannot work with. Camunda's own default is
-`audit`, so an application which never touched the level has nothing to do, and one which switched the
-history off, through an engine plugin or a customizer of its own, is told so while it boots instead of
-ending up with a cockpit which stays empty and says nothing.
+a process instance, and every Camunda level from `activity` upwards writes it; what the levels above add
+is task, variable and form-property history, which is not read here. So `none` is the only one of
+Camunda's levels the cockpit cannot work with. Camunda's own default is `audit`, so an application which
+never touched the level has nothing to do, and one which switched the history off, through an engine
+plugin or a customizer of its own, is told so while it boots instead of ending up with a cockpit which
+shows no case at all and says nothing.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#8-an-engine-writing-none-of-the-history-the-cockpit-reads-ends-the-boot)
 
 ### What runs when
 
-A listener is cheap on purpose. It writes one entry and returns, so the engine's transaction is not held
-open while a server is asked anything:
+The report is built while the engine's listener runs, and it travels with the outbox entry. Nothing is
+sent from the listener, so the engine's transaction is never held open while a server is asked anything:
 
 ```mermaid
 sequenceDiagram
     participant E as Camunda 7 engine
     participant L as Cockpit listener
+    participant A as Your details provider
     participant O as Outbox
     participant D as Outbox dispatcher
-    participant A as Your details provider
     participant C as Cockpit server
     E->>L: user task created (engine transaction)
-    L->>O: one entry, same transaction
+    L->>A: enrich what the engine said
+    A-->>L: details
+    L->>O: one entry carrying the report, same transaction
     E-->>O: commit
-    D->>E: what is this task now?
-    D->>A: enrich it
-    A-->>D: details, aggregate saved
-    D->>C: report
+    D->>C: report, as it was written
 ```
 
-Everything the cockpit shows is read when the entry is dispatched, which is after the engine's
-transaction committed: the assignee, the candidates from the task's identity links, the due and follow-up
-dates, the BPMN names, the process version and the variables a `@TaskParam` parameter is bound from. A
-report therefore carries the current state rather than a state which was true when the event happened,
-and repeated changes of one task collapse into one report.
+Everything the cockpit shows comes off the task the engine handed to the listener: the assignee, the
+candidates, the due and follow-up dates, the BPMN names, the process version and the variables a
+`@TaskParam` parameter is bound from. A report therefore says what was true when the event happened,
+whenever it reaches the server. A cockpit which is down for ten minutes gets ten-minute-old news rather
+than news of the wrong moment.
 
-A task which the engine has finished with in the meantime is read from history instead of being dropped.
-History keeps no variables, so a details provider of such a task sees none. Its candidates are read from
-the engine's identity-link log where there is one, which Camunda writes at history level `full`.
+This is also what a completed task reports. It carries the variables it saw and the candidates it had,
+although the engine holds neither once the task is gone.
 
-Where the history has nothing either, because the database was cleaned up, the adapter has no answer to
-give. A report about a task which is still running is dropped then, and the log names the task and the
-adapter which was asked. An end is reported anyway, with its identifiers and without business data,
-because a completion which never arrives leaves a task the cockpit shows as open forever. That is
-logged as well, so the case can be found again.
+Repeated changes of one task still collapse into one report: an update which is written while an older
+one is still waiting takes its place, and the youngest state is what leaves the application.
+
+Your details provider runs in that listener too, in the transaction the engine is in. A provider which
+fails therefore fails the engine's own work, and the workflow says so. That is on purpose: a report is
+only read, but what is read has to be right.
+
+The one thing an event does not say is who started the case. Camunda 7 records that in the history of
+the process instance, so a case carries it in the report of its creation, and the cockpit keeps it from
+there. What a user task reports as its initiator is who the engine is acting for, which is who caused
+the event.
+
+Where the engine says nothing about a task or a case - a workflow module which was never deployed, an
+instance without a business key - nothing is reported and the log says which task or which case it was.
+A report about something which is still running is dropped then. An end is reported anyway, with its
+identifiers and without business data, because a completion which never arrives leaves a task the
+cockpit shows as open forever. That is logged as well, so the case can be found again.
 
 ### Which version it reports
 
