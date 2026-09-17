@@ -24,7 +24,8 @@ adds what a user of the Camunda 7 half has to know:
 1. [Configuration](Configuration)<br>
    Every key the cockpit reads, and the version-1 key it replaces.
 1. [What this adapter does to your engine](#what-this-adapter-does-to-your-engine)<br>
-   The listeners it installs, why they are built-in, and what it reads back later.
+   The listeners it installs, why they are built-in, what it reads back later and which version
+   of your model it reports.
 1. [Migrating from Version 1](Migrating-from-version-1)<br>
    What changes for an application which ran the version-1 cockpit adapter.
 1. [Supported Camunda version](#supported-camunda-version)<br>
@@ -184,6 +185,27 @@ give. A report about a task which is still running is dropped then, and the log 
 adapter which was asked. An end is reported anyway, with its identifiers and without business data,
 because a completion which never arrives leaves a task the cockpit shows as open forever. That is
 logged as well, so the case can be found again.
+
+### Which version it reports
+
+Camunda 7 counts versions per BPMN process id. The first deployment of a model is version 1, and every
+deployment of a changed model gets the next number. Every report this adapter writes carries that
+number, for a workflow and for a user task.
+
+The number picks your details provider where you wrote more than one of them.
+`@UserTaskDetailsProvider(version = "1")` and `@UserTaskDetailsProvider(version = ">1")` serve two
+generations of the same task, and `@WorkflowDetailsProvider` takes the same attribute for the case.
+VanillaBP compares a range made of numbers with the reported number directly. Where a boundary names a
+version tag, `camunda:versionTag`, it asks the engine which deployment carries that tag.
+
+The cockpit shows the same deployment in another form, written for a person to read. There the tag comes
+first and the counted version follows it, so a deployment tagged `release-7` and counted as the fourth
+reads `release-7:4`. The plain number picks the method. The string with the tag is what stands next to a
+task in the cockpit.
+
+An engine which no longer holds a definition has no version to report. That happens after somebody
+deleted a deployment while its history stayed. Such a report carries no version, and then only a
+provider which names no version serves it.
 
 ### Transactions
 
