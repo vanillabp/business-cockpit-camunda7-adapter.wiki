@@ -136,6 +136,12 @@ terminated from the outside never reaches an end event, and Camunda records that
 delete reason, which is what the cockpit shows as cancelled.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#3-a-workflows-lifecycle-is-read-from-the-engines-history-and-only-for-root-instances)
 
+A model which ends a case on its own is not a cancellation. A terminate end event and an interrupting
+event subprocess both cut the remaining paths short, and Camunda writes the end they cause without a
+delete reason. So the cockpit shows the case as completed. Nothing ended it from the outside. The model
+cleaned up and then ran to its own end. Camunda 8 answers the same, so moving an application to the other
+engine does not change what the cockpit shows.
+
 Only root process instances are reported. A called process is a step of a business case rather than a
 case of its own.
 
