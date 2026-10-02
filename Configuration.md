@@ -9,9 +9,10 @@ and what changed against version 1.
 1. [Where the reports go](#where-the-reports-go)<br>
    The cockpit server's address or the Kafka brokers, and the rest of that connection.
 1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
-   Where the module answers, how its forms are served and in which languages it reports.
+   Where the module answers, how its forms are served, in which languages it reports and who answers
+   the initiator of its reports.
 1. [What one workflow or one user task says for itself](#what-one-workflow-or-one-user-task-says-for-itself)<br>
-   The four keys a single workflow, or a single task of it, may differ from its module in.
+   The five keys a single workflow, or a single task of it, may differ from its module in.
 1. [What changed against version 1](#what-changed-against-version-1)<br>
    The keys which are gone, the keys which are new, and the two settings which behave differently.
 
@@ -106,14 +107,30 @@ These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that 
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
 | `template-path` | The segment this module contributes to the template lookup path |
+| `initiator-source` | Who answers the initiator of this module's reports: `by-application` or `system`. It has no default |
 
 A gap is reported while the application starts. Every gap of the application is reported in one boot,
 and each line names the key which fixes it. A workflow module which writes none of these keys reports
 nothing to the cockpit, and the log says so while the application starts.
 
+`initiator-source` is the one key of this table without a default, and a module which reports to the
+cockpit and answers it nowhere ends the boot. Every report names an initiator, the user who caused
+what is reported, and that user cannot be found out later. Write `by-application` where the
+application sets the initiator itself, in a method annotated with `@WorkflowDetailsProvider` or
+`@UserTaskDetailsProvider`; a report which still carries none after the provider ran fails. Write
+`system` where the module knows no action a user causes, a nightly import for instance. An
+application whose modules all give the same answer writes it once at
+`vanillabp.cockpit.initiator-source`.
+
+On Camunda 7 `system` does not hide a real user. The constant is written only where the initiator is
+still empty after the provider ran, and this adapter prefills a workflow's report with the start user
+the engine recorded. A case somebody started while authenticated against the engine therefore keeps
+that user, and only a case the engine recorded none for is reported as `system`. A user task's report
+carries no prefilled initiator at all, so there `system` is what every report of such a module says.
+
 ## What one workflow or one user task says for itself
 
-Three of the module's keys mean something for a single workflow as well, and one of them for a single
+Four of the module's keys mean something for a single workflow as well, and one of them for a single
 user task. Both levels have a `cockpit` section of their own, and the most specific value wins per key.
 
 ```yaml
@@ -147,6 +164,7 @@ vanillabp:
 | `workflows.<wf>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
 | `workflows.<wf>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
 | `workflows.<wf>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
+| `workflows.<wf>.cockpit.initiator-source` | Who answers the initiator of this workflow's reports |
 | `workflows.<wf>.user-tasks.<task>.cockpit.template-path` | The segment this user task contributes |
 
 The module still has to name `i18n-languages` and `bpmn-description-language`. A workflow which says
@@ -166,11 +184,13 @@ Every key not named here is the key it was, in the place it was. These are gone,
 | `group-hierarchy-bean-name` | the hierarchy is configuration, and which groups may see a module is answered by the `WorkflowModuleDetailsProvider` bean |
 | `workerId` | it named the instance a report came from, and the adapter takes the host name for that |
 
-Three keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version 1
+Four keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version 1
 took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`. The cockpit builds its own
 producer now, and does so on both platforms. `process-engine-api.remembered-user-tasks` belongs to the
-cockpit's Process-Engine-API half and does nothing in an application running on Camunda 7. The keys of
-the Camunda 8 half which are gone are named on that BPMS' own page.
+cockpit's Process-Engine-API half and does nothing in an application running on Camunda 7.
+`initiator-source` is the fourth, and it is the one an application coming from version 1 has to write
+before it starts again: version 1 left the initiator empty where nothing set one, and version 2 asks
+who answers for it. The keys of the Camunda 8 half which are gone are named on that BPMS' own page.
 
 Two things behave differently while they are spelled the same. The timeouts accept the number of
 milliseconds version 1 expected as well as the spelling both platforms use, and they keep version 1's
