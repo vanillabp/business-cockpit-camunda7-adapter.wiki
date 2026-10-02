@@ -6,7 +6,7 @@ a handful of behaviours the cockpit shows you.
 1. [The dependency](#the-dependency)<br>
    Which artifact replaces the version-1 one, and what it no longer drags along.
 1. [The configuration](#the-configuration)<br>
-   Why it stays as it is, and what happens to a key which is gone.
+   Why it stays as it is, the one key you have to add, and what happens to a key which is gone.
 1. [What the cockpit shows differently](#what-the-cockpit-shows-differently)<br>
    The behaviours you will notice in the cockpit after the upgrade.
 1. [What is gone](#what-is-gone)<br>
@@ -33,12 +33,20 @@ for a workflow module, and `vanillabp.workflow-modules.<id>.workflows.<wf>.cockp
 stays a map of lists. What a key means is on the [Configuration](Configuration) page, and what went
 and why is in the last section of it.
 
-Two things are worth checking by hand. The first is a key which is gone, `rest.log` and
+Three things are worth checking by hand. The first is a key which is gone, `rest.log` and
 `rest.retry.*` among them. Left standing on Spring Boot it does nothing. On Quarkus it ends the
 build with a message naming it, because that platform refuses a key below `vanillabp` which nothing
 reads. The second is a workflow module which writes some of its keys and leaves the rest out. That
 ends the boot with a message naming every gap of the application, so a half-finished section is
 found on the first boot rather than in production.
+
+The third is the one key version 1 did not have and version 2 asks for. An application which
+reports to the cockpit and does not write `initiator-source` does not start any more, so this is
+the key to add before you try the upgrade. Version 1 reported an empty initiator wherever nothing
+set one. Version 2 asks who answers for it, because nobody can work out later who caused a case.
+Write `by-application` where your details providers set the initiator themselves, which is the
+usual case, and `system` where a module knows no action a user causes. The
+[Configuration](Configuration) page says where the key stands and what each value does.
 
 ## What the cockpit shows differently
 

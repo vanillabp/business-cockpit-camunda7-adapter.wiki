@@ -87,10 +87,19 @@ vanillabp:
           - en
           - de
         bpmn-description-language: en
+        initiator-source: by-application
 ```
 
 Every key is described on the [Configuration](Configuration) page, and a gap in this section ends the
 boot with a message naming the key which fills it.
+
+`initiator-source` has no default, and a reporting module without it does not start. Write
+`by-application` where your details providers set the initiator themselves, which is the usual case,
+and `system` where this module knows no action a user causes. Nobody can work out later who caused a
+case, so a case which ran without an initiator stays without one. Camunda 7 records the starter of an
+instance only where your application set an identity context before it started the workflow, and that
+recorded user is the one initiator this adapter prefills, so with `by-application` your providers
+answer for every other report.
 
 Nothing is configured per adapter id. The Camunda 7 half reads what it needs about an engine out of
 `vanillabp.adapters.<id>.*`, which the Camunda 7 adapter already owns, and adds no key of its own. Two
@@ -193,8 +202,10 @@ only read, but what is read has to be right.
 
 The one thing an event does not say is who started the case. Camunda 7 records that in the history of
 the process instance, so a case carries it in the report of its creation, and the cockpit keeps it from
-there. A user task reports no initiator at all: the adapter does not fill that field, and nothing is
-put in its place.
+there. A user task's report carries no initiator the adapter put there, because this adapter fills
+that field nowhere. What such a report ends up with is the extension's answer: the value your details
+provider set, or the constant where the module is configured as `system`. Where it is configured as
+`by-application` and nothing set one, the report fails and takes the engine's work with it.
 
 Where the engine says nothing about a task or a case - a workflow module which was never deployed, an
 instance without a business key - nothing is reported and the log says which task or which case it was.
