@@ -3,7 +3,7 @@
 This adapter is what lets the [VanillaBP Business Cockpit](https://github.com/vanillabp/business-cockpit)
 show the user tasks and the business cases of an application whose workflows run on
 [Camunda 7](https://docs.camunda.org/). It is a cockpit adapter, not a BPMS adapter: the engine belongs
-to the [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter), and what this
+to the [VanillaBP Camunda 7 adapter](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter), and what this
 artifact adds is a pair of ears. It runs inside an application on
 [VanillaBP](https://www.vanillabp.io) Version 2. It listens to the embedded engine, asks your application what a task or a case is
 about, and hands the result to the cockpit server.
