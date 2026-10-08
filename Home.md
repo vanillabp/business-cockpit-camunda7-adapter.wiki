@@ -136,6 +136,25 @@ wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the cockp
 task, never whether it shows it at all.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
 
+A provider does not serve a task, though. VanillaBP asks every task of a process your application
+claims for a `@WorkflowTask` method, and a user task without one ends the start. If people work the
+task off in a task list and no method of yours is meant to run, say so with one line per task:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    my-module:
+      workflows:
+        MyProcess:
+          tasks:
+            Approve:
+              implemented-externally: true
+```
+
+The task is named by its element id or by its form key. The message which ends the start names the
+line for each task it misses. The key is explained under
+[a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves).
+
 ### How it learns about workflows
 
 Started, completed and cancelled workflows come from the engine's own history events, through a
