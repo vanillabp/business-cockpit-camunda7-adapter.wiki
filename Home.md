@@ -116,8 +116,29 @@ like any other, and so is the id an application configuring nothing at all has d
 
 Your BPMN files are not touched, and neither is the model the engine deploys. On an embedded engine a
 listener is not written into a model but attached while the engine parses it, which is what this
-adapter does: to every user task of every process of a workflow module it adds a listener for
-`create`, `update`, `complete` and `delete`.
+adapter does: to every user task of every process a `@WorkflowService` of your application claims, it
+adds a listener for `create`, `update`, `complete` and `delete`. A process is claimed when a
+`@WorkflowService` names it as its `bpmnProcess` or as one of its `secondaryBpmnProcesses`. So a process
+which a call activity starts counts too, if a `@WorkflowService` names it as a secondary process.
+
+Any other process gets nothing from this adapter. That is a process your workflow module deploys for
+somebody else, which you mark with `implemented-externally: true` at the workflow:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    my-module:
+      workflows:
+        SomebodyElsesProcess:
+          implemented-externally: true
+```
+
+It is also a process somebody deployed through the Camunda API, past VanillaBP. Neither of them gets a
+listener, and the cockpit is told nothing about them: no task and no case, even when the process
+instance carries a business key. Without a `@WorkflowService` there is no workflow aggregate, so there
+would be nothing for the cockpit to show. The Camunda 8 and the Process Engine API cockpit adapters do
+the same. The rule for a process nobody claims comes from VanillaBP itself and is described under
+[a process somebody else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves).
 
 They are added as what Camunda calls built-in listeners rather than as listeners of the model, and that
 is deliberate. An operator who reassigns or deletes a task from a task list or from the Camunda web
@@ -131,9 +152,9 @@ The listeners run behind the ones VanillaBP attached itself. That matters when a
 VanillaBP's own listener runs your `@WorkflowTask` method first, and the details provider the cockpit
 invokes afterwards is meant to see the workflow aggregate that method changed.
 
-Because the listeners sit on every user task, every user task appears in the cockpit, whether or not you
-wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the cockpit shows about a
-task, never whether it shows it at all.
+Because the listeners sit on every user task of a claimed process, every such user task appears in the
+cockpit, whether or not you wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the
+cockpit shows about a task, never whether it shows it at all.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
 
 A provider does not serve a task, though. VanillaBP asks every task of a process your application

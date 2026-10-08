@@ -51,9 +51,9 @@ usual case, and `system` where a module knows no action a user causes. The
 ## What the cockpit shows differently
 
 Every user task appears now. Version 1 reported a user task only when a `@UserTaskDetailsProvider`
-matched it, and dropped the event otherwise without saying so. Now every user task of a deployed
-process is reported, and a provider decides how much the cockpit shows about it rather than whether
-it shows it. Expect tasks in the cockpit which were not there before. Give them a provider or a
+matched it, and dropped the event otherwise without saying so. Now every user task of a process a
+`@WorkflowService` claims is reported, and a provider decides how much the cockpit shows about it
+rather than whether it shows it. Expect tasks in the cockpit which were not there before. Give them a provider or a
 template if their BPMN name is not the title you want.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
 
