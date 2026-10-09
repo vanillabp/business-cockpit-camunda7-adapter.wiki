@@ -121,6 +121,15 @@ adds a listener for `create`, `update`, `complete` and `delete`. A process is cl
 `@WorkflowService` names it as its `bpmnProcess` or as one of its `secondaryBpmnProcesses`. So a process
 which a call activity starts counts too, if a `@WorkflowService` names it as a secondary process.
 
+A user task of such a called process is reported and searched under the business key of its own
+process instance, and that key has to be the id of your workflow aggregate. Camunda 7 does not pass a
+business key to a called process on its own. The Camunda 7 adapter adds
+`camunda:in businessKey="#{execution.processBusinessKey}"` to a call activity whose called process
+shares the aggregate of its caller, see
+[What the adapter changes in the BPMN it deploys](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki#what-the-adapter-changes-in-the-bpmn-it-deploys).
+A `camunda:in businessKey` you model yourself wins over it, so it has to pass the aggregate's id as
+well. Otherwise the cockpit reports none of the tasks of that process, and only a DEBUG line says so.
+
 Any other process gets nothing from this adapter. That is a process your workflow module deploys for
 somebody else, which you mark with `implemented-externally: true` at the workflow:
 
