@@ -139,6 +139,7 @@ instance carries a business key. Without a `@WorkflowService` there is no workfl
 would be nothing for the cockpit to show. The Camunda 8 and the Process Engine API cockpit adapters do
 the same. The rule for a process nobody claims comes from VanillaBP itself and is described under
 [a process somebody else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves).
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#14-only-a-process-a-workflowservice-claims-gets-a-listener-and-is-reported)
 
 They are added as what Camunda calls built-in listeners rather than as listeners of the model, and that
 is deliberate. An operator who reassigns or deletes a task from a task list or from the Camunda web
@@ -155,7 +156,7 @@ invokes afterwards is meant to see the workflow aggregate that method changed.
 Because the listeners sit on every user task of a claimed process, every such user task appears in the
 cockpit, whether or not you wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the
 cockpit shows about a task, never whether it shows it at all.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it---a-provider-still-serves-nothing-see-decision-13-and-only-a-claimed-process-counts-see-decision-14)
 
 A provider does not serve a task, though. VanillaBP asks every task of a process your application
 claims for a `@WorkflowTask` method, and a user task without one ends the start. If people work the

@@ -55,7 +55,7 @@ matched it, and dropped the event otherwise without saying so. Now every user ta
 `@WorkflowService` claims is reported, and a provider decides how much the cockpit shows about it
 rather than whether it shows it. Expect tasks in the cockpit which were not there before. Give them a provider or a
 template if their BPMN name is not the title you want.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it)
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it---a-provider-still-serves-nothing-see-decision-13-and-only-a-claimed-process-counts-see-decision-14)
 
 A provider is still not a method for the task. Version 1 asked every user task for a `@WorkflowTask`
 method, and so does version 2. What is new is a way out: a task people work off in a task list gets
