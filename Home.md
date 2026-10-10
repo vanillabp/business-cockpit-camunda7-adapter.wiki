@@ -24,8 +24,8 @@ adds what a user of the Camunda 7 half has to know:
 1. [Configuration](Configuration)<br>
    Every key the cockpit reads, and the version-1 key it replaces.
 1. [What this adapter does to your engine](#what-this-adapter-does-to-your-engine)<br>
-   The listeners it installs, why they are built-in, what a report carries and which version of
-   your model it reports.
+   The listeners it installs, why they are built-in, what a report carries, when a called process
+   is a case of its own and which version of your model it reports.
 1. [Migrating from Version 1](Migrating-from-version-1)<br>
    What changes for an application which ran the version-1 cockpit adapter.
 1. [Supported Camunda version](#supported-camunda-version)<br>
@@ -201,8 +201,19 @@ delete reason. So the cockpit shows the case as completed. Nothing ended it from
 cleaned up and then ran to its own end. Camunda 8 answers the same, so moving an application to the other
 engine does not change what the cockpit shows.
 
-Only root process instances are reported. A called process is a step of a business case rather than a
-case of its own.
+A process which a call activity starts is one of two things. It depends on its workflow aggregate:
+
+- **It shares the aggregate of the process which called it.** It is a step of the caller's case. Its start
+  and its end are not reported, and its user tasks are reported as tasks of the caller's case.
+- **It has a workflow aggregate of its own.** It is a case of its own. VanillaBP starts it as a workflow of
+  its own, builds its aggregate with your `@WorkflowStartedByBpms` method and writes the aggregate's id
+  into the business key. The cockpit reports its start, its end and its user tasks under the called
+  instance. The calling case does not show it, and there is no link between the two cases.
+
+VanillaBP decides which processes share an aggregate, the same way it does when it passes the business
+key on: by the `@WorkflowService` classes which declare them. A process which no `@WorkflowService`
+declares shares nothing, so a case it calls is a case of its own. The steps of a chain stay with the
+highest caller they share the aggregate with.
 
 This is also why the engine has to write history. What the cockpit reads is what the engine wrote about
 a process instance, and every Camunda level from `activity` upwards writes it; what the levels above add
