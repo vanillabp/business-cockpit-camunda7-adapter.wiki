@@ -291,6 +291,14 @@ first and the counted version follows it, so a deployment tagged `release-7` and
 reads `release-7:4`. The plain number picks the method. The string with the tag is what stands next to a
 task in the cockpit.
 
+A user task of a called process carries the version of the called process, not the one of its caller.
+The task belongs to that model, so its providers are picked by that model's version.
+
+While your application starts, this adapter names every user task of a model it wires to the cockpit.
+VanillaBP then holds the providers of each task against the version Camunda 7 gave the model. If a
+task has providers and none of them covers that version, the start ends and the message says which
+provider to change.
+
 An engine which no longer holds a definition has no version to report. That happens after somebody
 deleted a deployment while its history stayed. Such a report carries no version, and then only a
 provider which names no version serves it.
