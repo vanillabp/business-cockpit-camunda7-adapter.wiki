@@ -54,8 +54,8 @@ if something in your application switches the history off, and then the boot end
 naming the events the engine no longer writes.
 
 A user task needs none of that history. Its report is built while the engine's listener runs, out of
-the task the engine handed over, so an engine which writes no task history at all shows its tasks in
-the cockpit with everything they carry.
+the task the engine hands over. So an engine which writes no task history at all still shows its tasks
+in the cockpit with everything they carry.
 
 ## Where the reports go
 
@@ -113,20 +113,20 @@ A gap is reported while the application starts. Every gap of the application is 
 and each line names the key which fixes it. A workflow module which writes none of these keys reports
 nothing to the cockpit, and the log says so while the application starts.
 
-`initiator-source` is the one key of this table without a default, and a module which reports to the
-cockpit and answers it nowhere ends the boot. Every report names an initiator, the user who caused
-what is reported, and that user cannot be found out later. Write `by-application` where the
-application sets the initiator itself, in a method annotated with `@WorkflowDetailsProvider` or
-`@UserTaskDetailsProvider`; a report which still carries none after the provider ran fails. Write
-`system` where the module knows no action a user causes, a nightly import for instance. An
-application whose modules all give the same answer writes it once at
+`initiator-source` is the one key of this table without a default. A module which reports to the
+cockpit and answers it nowhere ends the boot. Every report names an initiator: the user who caused
+what is reported. Nobody can find that user out later. Write `by-application` where the application
+sets the initiator itself, in a method annotated with `@WorkflowDetailsProvider` or
+`@UserTaskDetailsProvider`. A report which still carries no initiator after the provider ran fails.
+Write `system` where the module knows no action a user causes, a nightly import for instance. If all
+modules of an application give the same answer, write it once at
 `vanillabp.cockpit.initiator-source`.
 
-On Camunda 7 `system` does not hide a real user. The constant is written only where the initiator is
-still empty after the provider ran, and this adapter prefills a workflow's report with the start user
-the engine recorded. A case somebody started while authenticated against the engine therefore keeps
-that user, and only a case the engine recorded none for is reported as `system`. A user task's report
-carries no prefilled initiator at all, so there `system` is what every report of such a module says.
+On Camunda 7 `system` does not hide a real user. The cockpit writes the constant only where the
+initiator is still empty after the provider ran. And this adapter fills a workflow's report in
+advance with the start user the engine recorded. So a case somebody started while logged in to the
+engine keeps that user. Only a case without a recorded start user is reported as `system`. A user
+task's report starts without an initiator, so there every report of such a module says `system`.
 
 ## What one workflow or one user task says for itself
 
@@ -188,9 +188,9 @@ Four keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*
 took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`. The cockpit builds its own
 producer now, and does so on both platforms. `process-engine-api.remembered-user-tasks` belongs to the
 cockpit's Process-Engine-API half and does nothing in an application running on Camunda 7.
-`initiator-source` is the fourth, and it is the one an application coming from version 1 has to write
-before it starts again: version 1 left the initiator empty where nothing set one, and version 2 asks
-who answers for it. The keys of the Camunda 8 half which are gone are named on that BPMS' own page.
+`initiator-source` is the fourth, and an application coming from version 1 has to write it before it
+starts again. Version 1 left the initiator empty where nothing set one. Version 2 asks who answers
+for it. The keys of the Camunda 8 half which are gone are named on that BPMS' own page.
 
 Two things behave differently while they are spelled the same. The timeouts accept the number of
 milliseconds version 1 expected as well as the spelling both platforms use, and they keep version 1's

@@ -41,8 +41,8 @@ ends the boot with a message naming every gap of the application, so a half-fini
 found on the first boot rather than in production.
 
 The third is the one key version 1 did not have and version 2 asks for. An application which
-reports to the cockpit and does not write `initiator-source` does not start any more, so this is
-the key to add before you try the upgrade. Version 1 reported an empty initiator wherever nothing
+reports to the cockpit and does not write `initiator-source` does not start any more. So add this
+key before you try the upgrade. Version 1 reported an empty initiator wherever nothing
 set one. Version 2 asks who answers for it, because nobody can work out later who caused a case.
 Write `by-application` where your details providers set the initiator themselves, which is the
 usual case, and `system` where a module knows no action a user causes. The
@@ -52,8 +52,8 @@ usual case, and `system` where a module knows no action a user causes. The
 
 Every user task appears now. Version 1 reported a user task only when a `@UserTaskDetailsProvider`
 matched it, and dropped the event otherwise without saying so. Now every user task of a process a
-`@WorkflowService` claims is reported, and a provider decides how much the cockpit shows about it
-rather than whether it shows it. Expect tasks in the cockpit which were not there before. Give them a provider or a
+`@WorkflowService` claims is reported. A provider decides how much the cockpit shows about the task,
+not whether it shows it. Expect tasks in the cockpit which were not there before. Give them a provider or a
 template if their BPMN name is not the title you want.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it---a-provider-still-serves-nothing-see-decision-13-and-only-a-claimed-process-counts-see-decision-14)
 
@@ -73,8 +73,8 @@ event reported twice looked like two events. It is the task's id and the event's
 repetition is recognizable as one.
 
 A user task is read where version 1 read it: in the listener, at the moment of the event. The
-assignee, the candidates, the dates and the variables a `@TaskParam` parameter is bound from come off
-the task the engine handed over, and a completed task therefore reports what it saw. What travels to
+assignee, the candidates, the dates and the variables behind a `@TaskParam` parameter come from the
+task the engine hands over. So a completed task reports what it saw. What travels to
 the cockpit server afterwards is that report, not a second reading.
 
 `@TaskParam` sees more than it did. Version 1 bound such a parameter from the variables local to the

@@ -94,12 +94,12 @@ Every key is described on the [Configuration](Configuration) page, and a gap in 
 boot with a message naming the key which fills it.
 
 `initiator-source` has no default, and a reporting module without it does not start. Write
-`by-application` where your details providers set the initiator themselves, which is the usual case,
-and `system` where this module knows no action a user causes. Nobody can work out later who caused a
-case, so a case which ran without an initiator stays without one. Camunda 7 records the starter of an
-instance only where your application set an identity context before it started the workflow, and that
-recorded user is the one initiator this adapter prefills, so with `by-application` your providers
-answer for every other report.
+`by-application` where your details providers set the initiator themselves, which is the usual case.
+Write `system` where this module knows no action a user causes. Nobody can work out later who caused a
+case, so a case which ran without an initiator stays without one. Camunda 7 records who started an
+instance only if your application set an identity context before it started the workflow. That
+recorded user is the only initiator this adapter fills in for you. So with `by-application` your
+providers answer for every other report.
 
 Nothing is configured per adapter id. The Camunda 7 half reads what it needs about an engine out of
 `vanillabp.adapters.<id>.*`, which the Camunda 7 adapter already owns, and adds no key of its own. Two
@@ -116,13 +116,13 @@ like any other, and so is the id an application configuring nothing at all has d
 
 Your BPMN files are not touched, and neither is the model the engine deploys. On an embedded engine a
 listener is not written into a model but attached while the engine parses it, which is what this
-adapter does: to every user task of every process a `@WorkflowService` of your application claims, it
-adds a listener for `create`, `update`, `complete` and `delete`. A process is claimed when a
+adapter does. It adds a listener for `create`, `update`, `complete` and `delete` to every user task of
+every process a `@WorkflowService` of your application claims. A process is claimed when a
 `@WorkflowService` names it as its `bpmnProcess` or as one of its `secondaryBpmnProcesses`. So a process
 which a call activity starts counts too, if a `@WorkflowService` names it as a secondary process.
 
 A user task of such a called process is reported and searched under the business key of its own
-process instance, and that key has to be the id of your workflow aggregate. Camunda 7 does not pass a
+process instance. That key has to be the id of your workflow aggregate. Camunda 7 does not pass a
 business key to a called process on its own. The Camunda 7 adapter adds
 `camunda:in businessKey="#{execution.processBusinessKey}"` to a call activity whose called process
 shares the aggregate of its caller, see
@@ -143,7 +143,7 @@ vanillabp:
 ```
 
 It is also a process somebody deployed through the Camunda API, past VanillaBP. Neither of them gets a
-listener, and the cockpit is told nothing about them: no task and no case, even when the process
+listener, and the cockpit hears nothing about them: no task and no case, even when the process
 instance carries a business key. Without a `@WorkflowService` there is no workflow aggregate, so there
 would be nothing for the cockpit to show. The Camunda 8 and the Process Engine API cockpit adapters do
 the same. The rule for a process nobody claims comes from VanillaBP itself and is described under
@@ -167,8 +167,8 @@ cockpit, whether or not you wrote a `@UserTaskDetailsProvider` for it. A provide
 cockpit shows about a task, never whether it shows it at all.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it---a-provider-still-serves-nothing-see-decision-13-and-only-a-claimed-process-counts-see-decision-14)
 
-A provider does not serve a task, though. VanillaBP asks every task of a process your application
-claims for a `@WorkflowTask` method, and a user task without one ends the start. If people work the
+A provider does not serve a task, though. VanillaBP asks for a `@WorkflowTask` method for every task of
+a process your application claims. A user task without one ends the start. If people work the
 task off in a task list and no method of yours is meant to run, say so with one line per task:
 
 ```yaml
@@ -215,19 +215,20 @@ key on: by the `@WorkflowService` classes which declare them. A process which no
 declares shares nothing, so a case it calls is a case of its own. The steps of a chain stay with the
 highest caller they share the aggregate with.
 
-This is also why the engine has to write history. What the cockpit reads is what the engine wrote about
-a process instance, and every Camunda level from `activity` upwards writes it; what the levels above add
-is task, variable and form-property history, which is not read here. So `none` is the only one of
-Camunda's levels the cockpit cannot work with. Camunda's own default is `audit`, so an application which
-never touched the level has nothing to do, and one which switched the history off, through an engine
-plugin or a customizer of its own, is told so while it boots instead of ending up with a cockpit which
-shows no case at all and says nothing.
+This is also why the engine has to write history. The cockpit reads what the engine wrote about a
+process instance, and every Camunda level from `activity` upwards writes that. The levels above add the
+history of tasks, variables and form properties, and the cockpit does not read it. So `none` is the only
+one of Camunda's levels the cockpit cannot work with. Camunda's own default is `audit`, so an
+application which never touched the level has nothing to do. An application which switched the history
+off, through an engine plugin or a customizer of its own, is told so while it boots. Otherwise it would
+end up with a cockpit which shows no case at all and says nothing.
 [(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#8-an-engine-writing-none-of-the-history-the-cockpit-reads-ends-the-boot)
 
 ### What runs when
 
-The report is built while the engine's listener runs, and it travels with the outbox entry. Nothing is
-sent from the listener, so the engine's transaction is never held open while a server is asked anything:
+The report is built while the engine's listener runs, and it travels with the outbox entry. The
+listener sends nothing, so the engine's transaction never stays open while the adapter waits for a
+server:
 
 ```mermaid
 sequenceDiagram
@@ -245,32 +246,32 @@ sequenceDiagram
     D->>C: report, as it was written
 ```
 
-Everything the cockpit shows comes off the task the engine handed to the listener: the assignee, the
-candidates, the due and follow-up dates, the BPMN names, the process version and the variables a
-`@TaskParam` parameter is bound from. A report therefore says what was true when the event happened,
-whenever it reaches the server. A cockpit which is down for ten minutes gets ten-minute-old news rather
+Everything the cockpit shows comes from the task the engine handed to the listener: the assignee, the
+candidates, the due and follow-up dates, the BPMN names, the process version and the variables behind
+a `@TaskParam` parameter. So a report says what was true when the event happened, whenever it reaches
+the server. A cockpit which is down for ten minutes gets ten-minute-old news rather
 than news of the wrong moment.
 
 This is also what a completed task reports. It carries the variables it saw and the candidates it had,
 although the engine holds neither once the task is gone.
 
-Repeated changes of one task still collapse into one report: an update which is written while an older
-one is still waiting takes its place, and the youngest state is what leaves the application.
+Repeated changes of one task still collapse into one report. An update which is written while an older
+one is still waiting takes its place, so only the youngest state leaves the application.
 
-Your details provider runs in that listener too, in the transaction the engine is in. A provider which
-fails therefore fails the engine's own work, and the workflow says so. That is on purpose: a report is
+Your details provider runs in that listener too, in the transaction the engine is in. So a provider
+which fails also fails the engine's own work, and the workflow says so. That is on purpose. A report is
 only read, but what is read has to be right.
 
 The one thing an event does not say is who started the case. Camunda 7 records that in the history of
-the process instance, so a case carries it in the report of its creation, and the cockpit keeps it from
-there. A user task's report carries no initiator the adapter put there, because this adapter fills
-that field nowhere. What such a report ends up with is the extension's answer: the value your details
-provider set, or the constant where the module is configured as `system`. Where it is configured as
-`by-application` and nothing set one, the report fails and takes the engine's work with it.
+the process instance. So a case carries it in the report of its creation, and the cockpit keeps it from
+there. This adapter puts no initiator into a user task's report. The report gets the extension's
+answer instead: the value your details provider set, or the constant if the module is configured as
+`system`. If it is configured as `by-application` and nothing set an initiator, the report fails and
+takes the engine's work with it.
 
-Where the engine says nothing about a task or a case - a workflow module which was never deployed, an
-instance without a business key - nothing is reported and the log says which task or which case it was.
-A report about something which is still running is dropped then. An end is reported anyway, with its
+Sometimes the engine says nothing about a task or a case, for a workflow module which was never
+deployed or an instance without a business key. Then nothing is reported, and the log says which task
+or which case it was. A report about something which is still running is dropped in that case. An end is reported anyway, with its
 identifiers and without business data, because a completion which never arrives leaves a task the
 cockpit shows as open forever. That is logged as well, so the case can be found again.
 
@@ -283,8 +284,8 @@ number, for a workflow and for a user task.
 The number picks your details provider where you wrote more than one of them.
 `@UserTaskDetailsProvider(version = "1")` and `@UserTaskDetailsProvider(version = ">1")` serve two
 generations of the same task, and `@WorkflowDetailsProvider` takes the same attribute for the case.
-VanillaBP compares a range made of numbers with the reported number directly. Where a boundary names a
-version tag, `camunda:versionTag`, it asks the engine which deployment carries that tag.
+VanillaBP compares a range made of numbers with the reported number directly. If a boundary names a
+version tag (`camunda:versionTag`), it asks the engine which deployment carries that tag.
 
 The cockpit shows the same deployment in another form, written for a person to read. There the tag comes
 first and the counted version follows it, so a deployment tagged `release-7` and counted as the fourth
@@ -295,7 +296,7 @@ A user task of a called process carries the version of the called process, not t
 The task belongs to that model, so its providers are picked by that model's version.
 
 While your application starts, this adapter names every user task of a model it wires to the cockpit.
-VanillaBP then holds the providers of each task against the version Camunda 7 gave the model. If a
+VanillaBP then checks the providers of each task against the version Camunda 7 gave the model. If a
 task has providers and none of them covers that version, the start ends and the message says which
 provider to change.
 
