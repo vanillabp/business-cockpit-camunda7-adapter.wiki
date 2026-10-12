@@ -193,7 +193,7 @@ handler installed next to the engine's, so history is written exactly as before.
 added to any model for this, and a workflow whose end nobody modelled is still reported: a workflow
 terminated from the outside never reaches an end event, and Camunda records that as an end carrying a
 delete reason, which is what the cockpit shows as cancelled.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#3-a-workflows-lifecycle-is-read-from-the-engines-history-and-only-for-root-instances)
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#3-a-workflows-lifecycle-is-read-from-the-engines-history-and-only-for-an-instance-which-is-a-case-of-its-own)
 
 A model which ends a case on its own is not a cancellation. A terminate end event and an interrupting
 event subprocess both cut the remaining paths short, and Camunda writes the end they cause without a
@@ -222,7 +222,7 @@ one of Camunda's levels the cockpit cannot work with. Camunda's own default is `
 application which never touched the level has nothing to do. An application which switched the history
 off, through an engine plugin or a customizer of its own, is told so while it boots. Otherwise it would
 end up with a cockpit which shows no case at all and says nothing.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#8-an-engine-writing-none-of-the-history-the-cockpit-reads-ends-the-boot)
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#7-an-engine-writing-none-of-the-process-history-the-cockpit-reads-ends-the-boot)
 
 ### What runs when
 
@@ -329,7 +329,7 @@ sources as XA if something else in your application needs it.
 
 What does buy you one commit for both is giving the engine no database of its own: on one data source
 the entry is written in the transaction your code is in, on either platform.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#9-the-adapter-answers-whether-the-entry-joins-the-engines-transaction-and-it-answers-the-same-on-both-platforms)
+[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#5-the-outbox-entry-is-written-in-the-engines-transaction-unless-the-engine-has-its-own)
 
 ## Supported Camunda version
 
