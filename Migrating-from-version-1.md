@@ -27,9 +27,9 @@ release. This one plugs into the VanillaBP core and depends on nothing of the so
 ## The configuration
 
 Your configuration stays where it is. The keys are the ones version 1 read, in the places version 1
-read them: `vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<id>.cockpit`
-for a workflow module, and `vanillabp.workflow-modules.<id>.workflows.<wf>.cockpit` with its
-`user-tasks.<task>.cockpit` for the two levels below it. A list stays a list and the group hierarchy
+read them: `vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<workflow-module-id>.cockpit`
+for a workflow module, and `vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.cockpit` with its
+`user-tasks.<task-definition>.cockpit` for the two levels below it. A list stays a list and the group hierarchy
 stays a map of lists. What a key means is on the [Configuration](Configuration) page, and what went
 and why is in the last section of it.
 

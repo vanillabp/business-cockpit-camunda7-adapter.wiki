@@ -22,9 +22,9 @@ Every key is the key version 1 read, in the place version 1 read it:
 
 ```
 vanillabp.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.workflows.<wf>.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.workflows.<wf>.user-tasks.<task>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.user-tasks.<task-definition>.cockpit.<key>
 ```
 
 The most specific value wins per key. What a user task says beats what its workflow says, and what a
@@ -37,11 +37,11 @@ on both platforms. On Quarkus that binding is also what lets the application sta
 with a message naming it and the key it was nearest to. A key of version 1 which is gone ends it with
 what became of that key. Spring Boot ignores both.
 
-A workflow module's own defaults file (`<moduleId>.yaml` next to its BPMN files) carries these keys as
+A workflow module's own defaults file (`<workflow-module-id>.yaml` next to its BPMN files) carries these keys as
 well, below everything the application itself writes.
 
 The Camunda 7 half of the cockpit adds no key of its own. What it has to know about an engine is the
-tenant a workflow module is deployed under, and it reads that from `vanillabp.adapters.<id>.*`, which the
+tenant a workflow module is deployed under, and it reads that from `vanillabp.adapters.<adapter-id>.*`, which the
 [VanillaBP Camunda 7 adapter](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Configuration) owns.
 Configure the engine there, and the cockpit follows.
 
@@ -96,7 +96,7 @@ configuration of your application does it. Set the logger
 
 ## What a workflow module tells the cockpit
 
-These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that is what they are about.
+These stand below `vanillabp.workflow-modules.<workflow-module-id>.cockpit`, because that is what they are about.
 
 | Key | What it is |
 |---|---|
@@ -161,11 +161,11 @@ vanillabp:
 
 | Key | What it is |
 |---|---|
-| `workflows.<wf>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
-| `workflows.<wf>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
-| `workflows.<wf>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
-| `workflows.<wf>.cockpit.initiator-source` | Who answers the initiator of this workflow's reports |
-| `workflows.<wf>.user-tasks.<task>.cockpit.template-path` | The segment this user task contributes |
+| `workflows.<bpmn-process-id>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
+| `workflows.<bpmn-process-id>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
+| `workflows.<bpmn-process-id>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
+| `workflows.<bpmn-process-id>.cockpit.initiator-source` | Who answers the initiator of this workflow's reports |
+| `workflows.<bpmn-process-id>.user-tasks.<task-definition>.cockpit.template-path` | The segment this user task contributes |
 
 The module still has to name `i18n-languages` and `bpmn-description-language`. A workflow which says
 nothing is reported the way its module is.

@@ -102,7 +102,7 @@ recorded user is the only initiator this adapter fills in for you. So with `by-a
 providers answer for every other report.
 
 Nothing is configured per adapter id. The Camunda 7 half reads what it needs about an engine out of
-`vanillabp.adapters.<id>.*`, which the Camunda 7 adapter already owns, and adds no key of its own. Two
+`vanillabp.adapters.<adapter-id>.*`, which the Camunda 7 adapter already owns, and adds no key of its own. Two
 configured Camunda 7 adapter ids are two engines, and both are observed: what the cockpit is told carries
 the id of the engine the workflow runs on, which is what keeps a migration between two engines apart.
 
@@ -312,7 +312,7 @@ platform rather than on any single key.
 
 On Spring Boot an engine on the application's data source is built with the application's transaction
 manager, and the entry goes into the transaction your code is in. An engine which was given
-`vanillabp.adapters.<id>.data-source-name` gets a transaction manager of its own and commits without the
+`vanillabp.adapters.<adapter-id>.data-source-name` gets a transaction manager of its own and commits without the
 application noticing, so the entry gets a transaction of its own as well. The two then commit
 separately, and a crash between them can leave the cockpit showing something the engine rolled back.
 
