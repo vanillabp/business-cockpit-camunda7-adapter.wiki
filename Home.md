@@ -321,11 +321,15 @@ source of its own does not join the caller's transaction, so the entry gets a tr
 there as well. Entry and engine work then commit separately, with the same consequence as on Spring
 Boot.
 
-XA is not required for any of this. An earlier version of this adapter had the entry ride the engine's
-JTA transaction, and that needed `quarkus.datasource.<name>.jdbc.transactions: xa` on every data source
-involved, because a second one is enlisted only as an XA resource. The entry enlists nothing of the
-engine's any more, so it neither needs the setting nor gains anything from it. Declare your data
-sources as XA if something else in your application needs it.
+This extension needs no XA for any of this. The entry enlists nothing of the engine's, so it neither
+needs XA nor gains anything from it. An earlier version had the entry ride the engine's JTA transaction,
+and that needed XA.
+
+The Camunda 7 adapter itself does need XA on Quarkus, though. An engine on a data source of its own
+shares its transactions with your data source, and at most one of the two may be without XA. If neither
+is XA, the boot stops and names the keys. Usually you set
+`quarkus.datasource.<name>.jdbc.transactions: xa` on the engine's data source. See
+[the adapter's configuration](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Configuration#quarkus).
 
 What does buy you one commit for both is giving the engine no database of its own: on one data source
 the entry is written in the transaction your code is in, on either platform.
