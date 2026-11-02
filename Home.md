@@ -249,9 +249,9 @@ the cockpit shows about its own suspension.
 
 The cockpit also shows who suspended or activated the instance. That is the user signed in to Camunda on
 the thread which did it: set by `IdentityService.setAuthenticatedUserId`, or by Camunda's REST API when
-it asks for authentication. Nobody is signed in where Camunda's job executor does the work, which is the
-case for a definition suspended at a later moment and for a batch which runs in the background. Then the
-cockpit shows no person.
+it asks for authentication. A batch which runs in the background shows the user who created the batch.
+A definition suspended at a later moment shows no person: Camunda's job executor does that work, and
+Camunda keeps no user for it.
 
 A process which a call activity started is not suspended together with its caller. Camunda does not do
 that, so its tasks can still be worked on, and the cockpit shows them as open. Suspending a step of a case
