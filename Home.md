@@ -148,7 +148,7 @@ instance carries a business key. Without a `@WorkflowService` there is no workfl
 would be nothing for the cockpit to show. The Camunda 8 and the Process Engine API cockpit adapters do
 the same. The rule for a process nobody claims comes from VanillaBP itself and is described under
 [a process somebody else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves).
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#14-only-a-process-a-workflowservice-claims-gets-a-listener-and-is-reported)
+[(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#14-only-a-process-a-workflowservice-claims-gets-a-listener-and-is-reported)
 
 They are added as what Camunda calls built-in listeners rather than as listeners of the model, and that
 is deliberate. An operator who reassigns or deletes a task from a task list or from the Camunda web
@@ -156,7 +156,7 @@ application asks the engine to skip the custom listeners, because those belong t
 operator is stepping outside it. The cockpit is not part of the process, it is the window onto it, so it
 still has to hear what happened. A task list showing an assignee nobody can correct is worse than no
 task list.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#1-the-cockpits-task-listeners-are-built-in-and-they-are-added-after-vanillabps)
+[(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#1-the-cockpits-task-listeners-are-built-in-and-they-are-added-after-vanillabps)
 
 The listeners run behind the ones VanillaBP attached itself. That matters when a task is completed:
 VanillaBP's own listener runs your `@WorkflowTask` method first, and the details provider the cockpit
@@ -165,7 +165,7 @@ invokes afterwards is meant to see the workflow aggregate that method changed.
 Because the listeners sit on every user task of a claimed process, every such user task appears in the
 cockpit, whether or not you wrote a `@UserTaskDetailsProvider` for it. A provider decides how much the
 cockpit shows about a task, never whether it shows it at all.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it---a-provider-still-serves-nothing-see-decision-13-and-only-a-claimed-process-counts-see-decision-14)
+[(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#2-every-user-task-is-reported-whether-or-not-the-application-enriches-it---a-provider-still-serves-nothing-see-decision-13-and-only-a-claimed-process-counts-see-decision-14)
 
 A provider does not serve a task, though. VanillaBP asks for a `@WorkflowTask` method for every task of
 a process your application claims. A user task without one ends the start. If people work the
@@ -193,7 +193,7 @@ handler installed next to the engine's, so history is written exactly as before.
 added to any model for this, and a workflow whose end nobody modelled is still reported: a workflow
 terminated from the outside never reaches an end event, and Camunda records that as an end carrying a
 delete reason, which is what the cockpit shows as cancelled.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#3-a-workflows-lifecycle-is-read-from-the-engines-history-and-only-for-an-instance-which-is-a-case-of-its-own---a-suspension-is-not-an-update-see-decision-18)
+[(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#3-a-workflows-lifecycle-is-read-from-the-engines-history-and-only-for-an-instance-which-is-a-case-of-its-own---a-suspension-is-not-an-update-see-decision-18)
 
 A model which ends a case on its own is not a cancellation. A terminate end event and an interrupting
 event subprocess both cut the remaining paths short, and Camunda writes the end they cause without a
@@ -222,7 +222,7 @@ one of Camunda's levels the cockpit cannot work with. Camunda's own default is `
 application which never touched the level has nothing to do. An application which switched the history
 off, through an engine plugin or a customizer of its own, is told so while it boots. Otherwise it would
 end up with a cockpit which shows no case at all and says nothing.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#7-an-engine-writing-none-of-the-process-history-the-cockpit-reads-ends-the-boot)
+[(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#7-an-engine-writing-none-of-the-process-history-the-cockpit-reads-ends-the-boot)
 
 ### Suspended cases and tasks
 
@@ -366,7 +366,7 @@ is XA, the boot stops and names the keys. Usually you set
 
 What does buy you one commit for both is giving the engine no database of its own: on one data source
 the entry is written in the transaction your code is in, on either platform.
-[(why)](https://github.com/vanillabp/businesscockpit-camunda7-adapter/blob/main/DECISIONS.md#5-the-outbox-entry-is-written-in-the-engines-transaction-unless-the-engine-has-its-own---the-quarkus-paragraph-superseded-by-decision-17)
+[(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#5-the-outbox-entry-is-written-in-the-engines-transaction-unless-the-engine-has-its-own---the-quarkus-paragraph-superseded-by-decision-17)
 
 ## Supported Camunda version
 
