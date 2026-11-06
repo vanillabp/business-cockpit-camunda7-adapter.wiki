@@ -3,7 +3,7 @@
 This adapter is what lets the [VanillaBP Business Cockpit](https://github.com/vanillabp/business-cockpit)
 show the user tasks and the business cases of an application whose workflows run on
 [Camunda 7](https://docs.camunda.org/). It is a cockpit adapter, not a BPMS adapter: the engine belongs
-to the [VanillaBP Camunda 7 adapter](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter), and what this
+to the [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter), and what this
 artifact adds is a pair of ears. It runs inside an application on
 [VanillaBP](https://www.vanillabp.io) Version 2. It listens to the embedded engine, asks your application what a task or a case is
 about, and hands the result to the cockpit server.
@@ -126,7 +126,7 @@ process instance. That key has to be the id of your workflow aggregate. Camunda 
 business key to a called process on its own. The Camunda 7 adapter adds
 `camunda:in businessKey="#{execution.processBusinessKey}"` to a call activity whose called process
 shares the aggregate of its caller, see
-[What the adapter changes in the BPMN it deploys](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki#what-the-adapter-changes-in-the-bpmn-it-deploys).
+[What the adapter changes in the BPMN it deploys](https://github.com/vanillabp/camunda7-adapter/wiki#what-the-adapter-changes-in-the-bpmn-it-deploys).
 A `camunda:in businessKey` you model yourself wins over it, so it has to pass the aggregate's id as
 well. Otherwise the cockpit reports none of the tasks of that process, and only a DEBUG line says so.
 
@@ -362,7 +362,7 @@ The Camunda 7 adapter itself does need XA on Quarkus, though. An engine on a dat
 shares its transactions with your data source, and at most one of the two may be without XA. If neither
 is XA, the boot stops and names the keys. Usually you set
 `quarkus.datasource.<name>.jdbc.transactions: xa` on the engine's data source. See
-[the adapter's configuration](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Configuration#quarkus).
+[the adapter's configuration](https://github.com/vanillabp/camunda7-adapter/wiki/Configuration#quarkus).
 
 What does buy you one commit for both is giving the engine no database of its own: on one data source
 the entry is written in the transaction your code is in, on either platform.
