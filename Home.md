@@ -201,6 +201,12 @@ delete reason. So the cockpit shows the case as completed. Nothing ended it from
 cleaned up and then ran to its own end. Camunda 8 answers the same, so moving an application to the other
 engine does not change what the cockpit shows.
 
+The delete reason of a cancelled case is also what the cockpit shows as its comment, and as the
+comment of every user task the cancellation takes away. Your details provider sees it in the prefilled
+details and can replace it with `setComment`. Only a reason a person gave is passed on. Camunda writes
+texts of its own into the same field, for example `deleted` where nobody gave a reason, or
+`Interrupting activity ... executed.` where a boundary event takes a task away. Those are left out.
+
 A process which a call activity starts is one of two things. It depends on its workflow aggregate:
 
 - **It shares the aggregate of the process which called it.** It is a step of the caller's case. Its start
