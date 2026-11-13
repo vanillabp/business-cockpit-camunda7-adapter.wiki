@@ -192,20 +192,22 @@ Started, completed and cancelled workflows come from the engine's own history ev
 handler installed next to the engine's, so history is written exactly as before. No execution listener is
 added to any model for this, and a workflow whose end nobody modelled is still reported: a workflow
 terminated from the outside never reaches an end event, and Camunda records that as an end carrying a
-delete reason, which is what the cockpit shows as cancelled.
+state saying that the instance was terminated, which is what the cockpit shows as cancelled.
 [(why)](https://github.com/vanillabp/business-cockpit-camunda7-adapter/blob/main/DECISIONS.md#3-a-workflows-lifecycle-is-read-from-the-engines-history-and-only-for-an-instance-which-is-a-case-of-its-own---a-suspension-is-not-an-update-see-decision-18)
 
 A model which ends a case on its own is not a cancellation. A terminate end event and an interrupting
-event subprocess both cut the remaining paths short, and Camunda writes the end they cause without a
-delete reason. So the cockpit shows the case as completed. Nothing ended it from the outside. The model
+event subprocess both cut the remaining paths short, and the run still ends on an end event of the
+model. So the cockpit shows the case as completed. Nothing ended it from the outside. The model
 cleaned up and then ran to its own end. Camunda 8 answers the same, so moving an application to the other
 engine does not change what the cockpit shows.
 
-The delete reason of a cancelled case is also what the cockpit shows as its comment, and as the
-comment of every user task the cancellation takes away. Your details provider sees it in the prefilled
-details and can replace it with `setComment`. Only a reason a person gave is passed on. Camunda writes
-texts of its own into the same field, for example `deleted` where nobody gave a reason, or
-`Interrupting activity ... executed.` where a boundary event takes a task away. Those are left out.
+A case is cancelled where its process instance ended without reaching an end event, which is what a
+deletion does, with or without a reason. Where somebody deleted the instance and gave a reason, the
+cockpit shows that reason as the comment of the case and of every user task the deletion takes away.
+Your details provider sees it in the prefilled details and can replace it with `setComment`. Only a
+deletion counts: the Camunda web application, the REST API, `RuntimeService#deleteProcessInstance` and
+a batch of `deleteProcessInstancesAsync`. A boundary event or an event subprocess which takes a task
+away gives no comment, and neither does a process instance modification.
 
 A process which a call activity starts is one of two things. It depends on its workflow aggregate:
 
