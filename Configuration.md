@@ -43,7 +43,9 @@ well, below everything the application itself writes.
 The Camunda 7 half of the cockpit adds no key of its own. What it has to know about an engine is the
 tenant a workflow module is deployed under, and it reads that from `vanillabp.adapters.<adapter-id>.*`, which the
 [VanillaBP Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter/wiki/Configuration) owns.
-Configure the engine there, and the cockpit follows.
+Configure the engine there, and the cockpit follows. So nothing belongs at
+`vanillabp.adapters.<adapter-id>.cockpit`, nor at the same place below a workflow module. A key written
+there ends the start on both platforms, and the message says that nobody reads it.
 
 ## What the engine has to write
 
